@@ -1,0 +1,10 @@
+{
+  "name": "estudio-personagens-svg",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/engine.test.mjs && node tests/ui.test.mjs && node tests/startup.test.mjs && node tests/perspective.test.mjs && node tests/vector-editor.test.mjs"
+  }
+}

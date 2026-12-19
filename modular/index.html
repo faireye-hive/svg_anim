@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Estúdio de Personagens SVG</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 32 32">
+      <path d="M16 2 29 9v14l-13 7L3 23V9Z M3 9l13 8 13-8 M16 17v13 M16 2v8"/>
+      <circle cx="16" cy="17" r="2.2" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6Z M14 3v6h5 M9 13h7 M9 17h7"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon mark"><use href="#i-mark"/></svg></span>
+      <div><div class="brand-name">Estúdio SVG</div><div class="brand-sub">Personagens vetoriais</div></div>
+    </div>
+    <div class="actions"><button class="button" id="vector-open" type="button">Editor de desenho</button>
+    <button class="button primary" id="export-svg" type="button">
+      <svg class="icon"><use href="#i-download"/></svg> Exportar SVG
+    </button>
+  </header>
+  <main class="workspace" id="studio-workspace">
+    <section class="preview-card" aria-labelledby="preview-title">
+      <div class="card-head">
+        <div><p class="eyebrow">Personagem</p><h1 id="preview-title">Prévia do retrato</h1></div>
+        <span class="tag"><span class="dot"></span> SVG</span>
+      </div>
+      <div class="stage">
+        <div class="artboard" id="portrait" aria-label="Prévia do personagem"></div>
+      </div>
+      <section class="head-pose" aria-labelledby="pose-title">
+        <div class="pose-heading"><h3 id="pose-title">Posição da cabeça</h3><button class="button small" id="head-center" type="button">Centralizar</button></div>
+        <label class="pose-slider" for="head-yaw"><span>Giro do rosto</span><output id="head-yaw-value" for="head-yaw">0°</output></label>
+        <input id="head-yaw" type="range" min="-90" max="90" value="0" step="5" aria-label="Giro do rosto">
+        <div class="pose-presets" aria-label="Vistas predefinidas">
+          <button type="button" id="pose-left-profile" class="pose-preset">Perfil E.</button>
+          <button type="button" id="pose-left-three" class="pose-preset">¾ E.</button>
+          <button type="button" id="pose-front" class="pose-preset">Frente</button>
+          <button type="button" id="pose-right-three" class="pose-preset">¾ D.</button>
+          <button type="button" id="pose-right-profile" class="pose-preset">Perfil D.</button>
+        </div>
+        <label class="pose-slider" for="head-tilt"><span>Inclinação do pescoço</span><output id="head-tilt-value" for="head-tilt">0°</output></label>
+        <input id="head-tilt" type="range" min="-15" max="15" value="0" step="1" aria-label="Inclinação do pescoço">
+      </section>
+      <div class="preview-foot"><span>Vetor escalável</span><span id="canvas-size">400 × 500</span></div>
+      <details class="json-details" id="json-details">
+        <summary><svg class="icon"><use href="#i-file"/></svg> Ver configuração JSON</summary>
+        <pre id="json-preview" tabindex="0"></pre>
+      </details>
+    </section>
+    <aside class="controls" aria-labelledby="controls-title">
+      <div class="controls-head">
+        <div><p class="eyebrow">Personalização</p><h2 id="controls-title">Ajustes</h2></div>
+        <button class="icon-button" id="reset" type="button" title="Restaurar estado inicial" aria-label="Restaurar estado inicial">
+          <svg class="icon"><use href="#i-reset"/></svg>
+        </button>
+      </div>
+      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
+      <fieldset class="control-section">
+        <legend>Penteado</legend>
+        <div class="hair-options" id="hair-options"></div><label class="check auto"><input type="checkbox" id="hair-motion"> Movimento suave do cabelo</label>
+      </fieldset>
+      <fieldset class="control-section">
+        <legend>Expressão</legend>
+        <div class="expression-options" id="expression-options"></div>
+      </fieldset>
+      <section class="control-section" aria-labelledby="eyes-title">
+        <h3 id="eyes-title">Olhos</h3>
+        <div class="eye-actions">
+          <label class="check"><input id="eyes-closed" type="checkbox"> Olhos fechados</label>
+          <button class="button small" id="blink" type="button"><svg class="icon"><use href="#i-eye"/></svg> Piscar</button>
+        </div>
+        <label class="check auto"><input id="auto-blink" type="checkbox"> Piscar automaticamente</label>
+      </section>
+      <section class="control-section" aria-labelledby="colors-title">
+        <h3 id="colors-title">Cores</h3>
+        <div id="color-controls"></div>
+      </section>
+      <div class="actions">
+        <button class="button primary" id="copy-json" type="button"><svg class="icon"><use href="#i-copy"/></svg> Copiar JSON</button>
+        <button class="button" id="load-json" type="button">Carregar JSON</button>
+        <input id="json-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </aside>
+  </main>
+  <section id="vector-workspace" class="vector-workspace" hidden aria-labelledby="vector-title">
+  <div class="vector-heading">
+    <div><p class="eyebrow">Estúdio SVG</p><h1 id="vector-title">Editor de desenho</h1></div>
+    <button class="button" id="vector-close" type="button">Voltar ao estúdio</button>
+  </div>
+  <div class="vector-layout">
+    <div class="vector-canvas-card">
+      <div class="vector-tools">
+        <button class="button small" id="vector-select" type="button">Selecionar</button>
+        <button class="button small" id="vector-draw" type="button">Desenhar</button>
+        <button class="button small" id="vector-pan" type="button">Mover tela</button>
+        <button class="button small" id="vector-insert" type="button">Inserir ponto</button>
+        <button class="button small" id="vector-finish" type="button">Concluir linha</button>
+        <button class="button small" id="vector-cancel" type="button">Cancelar</button>
+      </div>
+      <div class="vector-zoom"><label for="vector-zoom">Zoom</label><input id="vector-zoom" type="range" min="100" max="300" step="25" value="100"><output id="vector-zoom-value">100%</output><button class="button small" id="vector-zoom-reset" type="button">Ajustar</button></div>
+      <div class="vector-stage" id="vector-stage" tabindex="0" aria-label="Área de desenho vetorial"></div>
+      <p id="vector-hint" class="vector-hint" role="status" aria-live="polite"></p>
+      <div class="vector-tools">
+        <button class="button small" id="vector-undo" type="button">Desfazer</button>
+        <button class="button small" id="vector-redo" type="button">Refazer</button>
+        <button class="button small" id="vector-delete-point" type="button">Excluir ponto</button>
+        <button class="button small" id="vector-delete-path" type="button">Excluir linha</button>
+      </div>
+    </div>
+    <aside class="vector-sidebar">
+      <section>
+        <h3>Parte do corpo</h3>
+        <label>Parte<select id="vector-part"></select></label>
+        <label>Linha existente<select id="vector-path"></select></label>
+        <label class="check"><input id="vector-focus-part" type="checkbox"> Destacar apenas esta parte</label>
+        <p class="vector-note">Selecione uma linha para mostrar seus pontos e alças. O contorno do pescoço e dos ombros pode ser compartilhado.</p>
+        <label>Giro do rosto <output id="vector-yaw-value">0°</output><input id="vector-yaw" type="range" min="-90" max="90" step="5" value="0"></label>
+      </section>
+      <section>
+        <h3>Imagem de referência</h3>
+        <label>Referências de perfil<select id="vector-reference-view"><option value="">Escolha uma vista</option><option value="user">Seu SVG lateral</option><option value="60">Folha · 60°</option><option value="90">Folha · 90°</option></select></label>
+        <button class="button small" id="vector-load-reference-view" type="button">Carregar vista</button>
+        <label class="button small" for="vector-reference">Escolher imagem</label>
+        <input id="vector-reference" type="file" accept="image/*" hidden>
+        <button class="button small" id="vector-clear-reference" type="button">Remover</button>
+        <label>Visibilidade da referência<input id="vector-ref-opacity" type="range" min="0" max="100" value="75"></label>
+        <label>Tamanho da referência<input id="vector-ref-scale" type="range" min="20" max="300" value="100"></label>
+        <label>Posição horizontal<input id="vector-ref-x" type="range" min="-400" max="400" value="0"></label>
+        <label>Posição vertical<input id="vector-ref-y" type="range" min="-500" max="500" value="0"></label>
+        <label class="check"><input id="vector-ref-mirror" type="checkbox"> Espelhar referência</label>
+        <label class="check"><input id="vector-hide-character" type="checkbox"> Ocultar personagem para traçar</label>
+        <p class="vector-note">A imagem fica neste dispositivo e não entra no SVG exportado.</p>
+      </section>
+      <section>
+        <h3>Estilo da linha</h3>
+        <label>Traço <input id="vector-stroke" type="color" value="#242128"></label>
+        <label>Espessura<input id="vector-width" type="number" min="0" max="30" step=".5" value="2"></label>
+        <label class="check"><input id="vector-fill-enabled" type="checkbox"> Preencher e fechar nova forma</label>
+        <label>Preenchimento <input id="vector-fill" type="color" value="#f7f6f2"></label>
+        <button class="button small" id="vector-style" type="button">Aplicar estilo à linha</button>
+      </section>
+      <section>
+        <h3>Projeto</h3>
+        <button class="button primary" id="vector-save" type="button">Salvar projeto JSON</button>
+        <p class="vector-note">As alterações aparecem no estúdio e no SVG exportado. Cada giro e modelo mantém seus próprios ajustes.</p>
+      </section>
+    </aside>
+  </div>
+</section>
+
+  <noscript>Ative o JavaScript para usar o editor.</noscript>
+  <script src="src/core.js"></script>
+<script src="src/vector-model.js"></script>
+<script src="src/vector-geometry.js"></script>
+<script src="src/reference-views.js"></script>
+<script src="src/components/user-profile-data.js"></script>
+<script src="src/vector-editor.js"></script>
+<script src="src/components/base.js"></script>
+<script src="src/components/eyes.js"></script>
+<script src="src/components/expression.js"></script>
+<script src="src/components/hair/long.js"></script>
+<script src="src/components/hair/short.js"></script>
+<script src="src/components/hair/ponytail.js"></script>
+<script src="src/components/finish.js"></script>
+<script src="src/components/variants.js"></script>
+<script src="src/components/refined.js"></script>
+<script src="src/components/hair/studio.js"></script>
+<script src="src/components/anatomy.js"></script>
+<script src="src/components/mouth-studio.js"></script>
+<script src="src/components/wardrobe.js"></script>
+<script src="src/components/hair/asymmetric.js"></script>
+<script src="src/components/perspective.js"></script>
+<script src="src/components/user-profile.js"></script>
+<script src="src/speech.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

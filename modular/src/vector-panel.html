@@ -1,0 +1,65 @@
+<section id="vector-workspace" class="vector-workspace" hidden aria-labelledby="vector-title">
+  <div class="vector-heading">
+    <div><p class="eyebrow">Estúdio SVG</p><h1 id="vector-title">Editor de desenho</h1></div>
+    <button class="button" id="vector-close" type="button">Voltar ao estúdio</button>
+  </div>
+  <div class="vector-layout">
+    <div class="vector-canvas-card">
+      <div class="vector-tools">
+        <button class="button small" id="vector-select" type="button">Selecionar</button>
+        <button class="button small" id="vector-draw" type="button">Desenhar</button>
+        <button class="button small" id="vector-pan" type="button">Mover tela</button>
+        <button class="button small" id="vector-insert" type="button">Inserir ponto</button>
+        <button class="button small" id="vector-finish" type="button">Concluir linha</button>
+        <button class="button small" id="vector-cancel" type="button">Cancelar</button>
+      </div>
+      <div class="vector-zoom"><label for="vector-zoom">Zoom</label><input id="vector-zoom" type="range" min="100" max="300" step="25" value="100"><output id="vector-zoom-value">100%</output><button class="button small" id="vector-zoom-reset" type="button">Ajustar</button></div>
+      <div class="vector-stage" id="vector-stage" tabindex="0" aria-label="Área de desenho vetorial"></div>
+      <p id="vector-hint" class="vector-hint" role="status" aria-live="polite"></p>
+      <div class="vector-tools">
+        <button class="button small" id="vector-undo" type="button">Desfazer</button>
+        <button class="button small" id="vector-redo" type="button">Refazer</button>
+        <button class="button small" id="vector-delete-point" type="button">Excluir ponto</button>
+        <button class="button small" id="vector-delete-path" type="button">Excluir linha</button>
+      </div>
+    </div>
+    <aside class="vector-sidebar">
+      <section>
+        <h3>Parte do corpo</h3>
+        <label>Parte<select id="vector-part"></select></label>
+        <label>Linha existente<select id="vector-path"></select></label>
+        <label class="check"><input id="vector-focus-part" type="checkbox"> Destacar apenas esta parte</label>
+        <p class="vector-note">Selecione uma linha para mostrar seus pontos e alças. O contorno do pescoço e dos ombros pode ser compartilhado.</p>
+        <label>Giro do rosto <output id="vector-yaw-value">0°</output><input id="vector-yaw" type="range" min="-90" max="90" step="5" value="0"></label>
+      </section>
+      <section>
+        <h3>Imagem de referência</h3>
+        <label>Referências de perfil<select id="vector-reference-view"><option value="">Escolha uma vista</option><option value="user">Seu SVG lateral</option><option value="60">Folha · 60°</option><option value="90">Folha · 90°</option></select></label>
+        <button class="button small" id="vector-load-reference-view" type="button">Carregar vista</button>
+        <label class="button small" for="vector-reference">Escolher imagem</label>
+        <input id="vector-reference" type="file" accept="image/*" hidden>
+        <button class="button small" id="vector-clear-reference" type="button">Remover</button>
+        <label>Visibilidade da referência<input id="vector-ref-opacity" type="range" min="0" max="100" value="75"></label>
+        <label>Tamanho da referência<input id="vector-ref-scale" type="range" min="20" max="300" value="100"></label>
+        <label>Posição horizontal<input id="vector-ref-x" type="range" min="-400" max="400" value="0"></label>
+        <label>Posição vertical<input id="vector-ref-y" type="range" min="-500" max="500" value="0"></label>
+        <label class="check"><input id="vector-ref-mirror" type="checkbox"> Espelhar referência</label>
+        <label class="check"><input id="vector-hide-character" type="checkbox"> Ocultar personagem para traçar</label>
+        <p class="vector-note">A imagem fica neste dispositivo e não entra no SVG exportado.</p>
+      </section>
+      <section>
+        <h3>Estilo da linha</h3>
+        <label>Traço <input id="vector-stroke" type="color" value="#242128"></label>
+        <label>Espessura<input id="vector-width" type="number" min="0" max="30" step=".5" value="2"></label>
+        <label class="check"><input id="vector-fill-enabled" type="checkbox"> Preencher e fechar nova forma</label>
+        <label>Preenchimento <input id="vector-fill" type="color" value="#f7f6f2"></label>
+        <button class="button small" id="vector-style" type="button">Aplicar estilo à linha</button>
+      </section>
+      <section>
+        <h3>Projeto</h3>
+        <button class="button primary" id="vector-save" type="button">Salvar projeto JSON</button>
+        <p class="vector-note">As alterações aparecem no estúdio e no SVG exportado. Cada giro e modelo mantém seus próprios ajustes.</p>
+      </section>
+    </aside>
+  </div>
+</section>

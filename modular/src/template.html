@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Estúdio de Personagens SVG</title>
+  <!-- STYLE -->
+</head>
+<body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 32 32">
+      <path d="M16 2 29 9v14l-13 7L3 23V9Z M3 9l13 8 13-8 M16 17v13 M16 2v8"/>
+      <circle cx="16" cy="17" r="2.2" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6Z M14 3v6h5 M9 13h7 M9 17h7"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon mark"><use href="#i-mark"/></svg></span>
+      <div><div class="brand-name">Estúdio SVG</div><div class="brand-sub">Personagens vetoriais</div></div>
+    </div>
+    <div class="actions"><button class="button" id="vector-open" type="button">Editor de desenho</button>
+    <button class="button primary" id="export-svg" type="button">
+      <svg class="icon"><use href="#i-download"/></svg> Exportar SVG
+    </button>
+  </header>
+  <main class="workspace" id="studio-workspace">
+    <section class="preview-card" aria-labelledby="preview-title">
+      <div class="card-head">
+        <div><p class="eyebrow">Personagem</p><h1 id="preview-title">Prévia do retrato</h1></div>
+        <span class="tag"><span class="dot"></span> SVG</span>
+      </div>
+      <div class="stage">
+        <div class="artboard" id="portrait" aria-label="Prévia do personagem"></div>
+      </div>
+      <section class="head-pose" aria-labelledby="pose-title">
+        <div class="pose-heading"><h3 id="pose-title">Posição da cabeça</h3><button class="button small" id="head-center" type="button">Centralizar</button></div>
+        <label class="pose-slider" for="head-yaw"><span>Giro do rosto</span><output id="head-yaw-value" for="head-yaw">0°</output></label>
+        <input id="head-yaw" type="range" min="-90" max="90" value="0" step="5" aria-label="Giro do rosto">
+        <div class="pose-presets" aria-label="Vistas predefinidas">
+          <button type="button" id="pose-left-profile" class="pose-preset">Perfil E.</button>
+          <button type="button" id="pose-left-three" class="pose-preset">¾ E.</button>
+          <button type="button" id="pose-front" class="pose-preset">Frente</button>
+          <button type="button" id="pose-right-three" class="pose-preset">¾ D.</button>
+          <button type="button" id="pose-right-profile" class="pose-preset">Perfil D.</button>
+        </div>
+        <label class="pose-slider" for="head-tilt"><span>Inclinação do pescoço</span><output id="head-tilt-value" for="head-tilt">0°</output></label>
+        <input id="head-tilt" type="range" min="-15" max="15" value="0" step="1" aria-label="Inclinação do pescoço">
+      </section>
+      <div class="preview-foot"><span>Vetor escalável</span><span id="canvas-size">400 × 500</span></div>
+      <details class="json-details" id="json-details">
+        <summary><svg class="icon"><use href="#i-file"/></svg> Ver configuração JSON</summary>
+        <pre id="json-preview" tabindex="0"></pre>
+      </details>
+    </section>
+    <aside class="controls" aria-labelledby="controls-title">
+      <div class="controls-head">
+        <div><p class="eyebrow">Personalização</p><h2 id="controls-title">Ajustes</h2></div>
+        <button class="icon-button" id="reset" type="button" title="Restaurar estado inicial" aria-label="Restaurar estado inicial">
+          <svg class="icon"><use href="#i-reset"/></svg>
+        </button>
+      </div>
+      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
+      <fieldset class="control-section">
+        <legend>Penteado</legend>
+        <div class="hair-options" id="hair-options"></div><label class="check auto"><input type="checkbox" id="hair-motion"> Movimento suave do cabelo</label>
+      </fieldset>
+      <fieldset class="control-section">
+        <legend>Expressão</legend>
+        <div class="expression-options" id="expression-options"></div>
+      </fieldset>
+      <section class="control-section" aria-labelledby="eyes-title">
+        <h3 id="eyes-title">Olhos</h3>
+        <div class="eye-actions">
+          <label class="check"><input id="eyes-closed" type="checkbox"> Olhos fechados</label>
+          <button class="button small" id="blink" type="button"><svg class="icon"><use href="#i-eye"/></svg> Piscar</button>
+        </div>
+        <label class="check auto"><input id="auto-blink" type="checkbox"> Piscar automaticamente</label>
+      </section>
+      <section class="control-section" aria-labelledby="colors-title">
+        <h3 id="colors-title">Cores</h3>
+        <div id="color-controls"></div>
+      </section>
+      <div class="actions">
+        <button class="button primary" id="copy-json" type="button"><svg class="icon"><use href="#i-copy"/></svg> Copiar JSON</button>
+        <button class="button" id="load-json" type="button">Carregar JSON</button>
+        <input id="json-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </aside>
+  </main>
+  <!-- VECTOR PANEL -->
+  <noscript>Ative o JavaScript para usar o editor.</noscript>
+  <!-- SCRIPTS -->
+</body>
+</html>
