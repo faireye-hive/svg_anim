@@ -12,7 +12,9 @@ Em **Giro do rosto**, arraste de −90° a +90° ou use os atalhos de frente, tr
 
 ## Personagem da ficha
 
-No painel **Personagem**, escolha **Cabelo simples · ficha**. É a pose de frente vetorizada a partir da ficha, em nove peças. No **Editor de desenho**, selecione uma parte para editar suas curvas; use **Exportar SVG** para baixar tudo junto. A opção **Clássico** recupera o modo com giro, expressões e fala. Na ficha, a rotação fica desativada até haver outras poses vetorizadas.
+No painel **Personagem**, escolha **Cabelo simples · ficha**. É a pose de frente vetorizada a partir da ficha, em nove peças. No **Editor de desenho**, selecione uma parte para editar suas curvas; use **Exportar SVG** para baixar tudo junto. A opção **Clássico** recupera o modo com giro, expressões e fala.
+
+A [cabeça avulsa limpa](modular/assets/ficha/frontal/cabeca-limpa.svg) tem contorno redesenhado em uma curva fechada, sem partes do cabelo, orelhas ou pescoço. Ela usa o mesmo `viewBox="0 0 543 724"` e a mesma origem da pose, para servir de base a outras combinações. A pose montada mantém os traços da imagem remasterizada. Na ficha, a rotação fica desativada até haver outras poses vetorizadas.
 
 ## Editor de desenho
 

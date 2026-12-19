@@ -142,7 +142,7 @@ assert.equal(chosen.headYaw,0);
 assert.equal(chosen.headTilt,0);
 assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"true");
 assert.equal(ids.get("character-sheet").attributes["aria-pressed"],"true");
-assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 126 171"/);
+assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 543 724"/);
 await ids.get("character-classic").click();
 assert.equal(JSON.parse(ids.get("json-preview").textContent).characterPreset,"classico");
 assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"false");

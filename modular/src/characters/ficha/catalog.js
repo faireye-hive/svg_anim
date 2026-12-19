@@ -6,7 +6,7 @@ const frontParts=new Map();
 C.sheetFrontParts=frontParts;
 C.isSheetFront=s=>s.characterPreset==="ficha-frente";
 const priorVariant=C.variant, priorBounds=C.canvasBounds;
-C.canvasBounds=(s,extended)=>C.isSheetFront(s)?{x:0,y:0,w:126,h:171}:priorBounds(s,extended);
+C.canvasBounds=(s,extended)=>C.isSheetFront(s)?{x:0,y:0,w:543,h:724}:priorBounds(s,extended);
 C.variant=(id,s,renderer)=>{
  if(!C.isSheetFront(s))return priorVariant(id,s,renderer);
  const tones=frontParts.get(id);

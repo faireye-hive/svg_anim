@@ -10,7 +10,7 @@ const state=C.validate({characterPreset:"ficha-frente",headYaw:45,headTilt:12,cl
 assert.equal(state.headYaw,0);
 assert.equal(state.headTilt,0);
 const svg=C.renderSVG(state);
-assert.match(svg,/viewBox="0 0 126 171"/);
+assert.match(svg,/viewBox="0 0 543 724"/);
 assert.doesNotMatch(svg,/<image\b|href=|<script\b|data-component="clothing"/);
 const required=["hair-back","neck","ears","face","eyes","eyebrows","nose","mouth","hair-front"];
 const matches=[...svg.matchAll(/data-component="([^"]+)"><g style="mix-blend-mode:darken">([\s\S]*?)<\/g><\/g>/g)];
@@ -32,3 +32,15 @@ for(const [,part,content] of matches){
 assert.equal(C.validate({}).characterPreset,"classico");
 assert.throws(()=>C.validate({characterPreset:"<img>"}));
 console.log("Ficha: nove partes com curvas editáveis, JSON separado do clássico e sem imagens embutidas.");
+const faceAsset=readFileSync(new URL("../assets/ficha/frontal/cabeca-limpa.svg",import.meta.url),"utf8");
+assert.match(faceAsset,/viewBox="0 0 543 724"/);
+assert.doesNotMatch(faceAsset,/<image\b|href=|<script\b/);
+const paths=[...faceAsset.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)];
+assert.equal(paths.length,1);
+assert.match(paths[0][1],/Z$/);
+assert.ok(C.vectorGeometry.parse(paths[0][1]).length>4);
+for(const [part,paths] of C.sheetFrontParts){
+  for(const [,d] of paths) assert.ok(d.length<=60000,part+" caminho editável");
+}
+const oldEdit={layer:"face",scope:"face|preset=ficha-frente|pose=0",added:"v-old",part:"face",d:"M1 1L2 2"};
+assert.doesNotMatch(C.renderSVG({...state,vectorEdits:[oldEdit]}),/data-vector-added="v-old"/);
