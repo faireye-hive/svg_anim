@@ -9,7 +9,18 @@ function fill(d,color,opacity=1){
 }
 // The temples stay compatible with the original hair library. The cheekbones,
 // mandibular angles, chin, neck and facial landmark placement vary independently.
+C.faceTurnStyles={
+ pear:{chin:358,jaw:12,skullWidth:.985},
+ tapered:{chin:365,jaw:-11,skullWidth:1.035},
+ compact:{chin:334,jaw:8,skullWidth:1.045}
+};
 const faces={
+ // A narrow temple paired with a full lower jaw, not a scaled oval.
+ pear:{d:"M88 185 C82 94 127 25 204 25 C281 25 326 94 320 185 C319 223 332 251 319 280 C303 318 259 346 224 356 Q204 361 184 356 C149 346 105 318 89 280 C76 251 89 223 88 185Z",jaw:"M91 252 C90 276 108 303 134 322 M317 252 C318 276 300 303 274 322",chin:"M183 351 Q204 358 225 351",neck:[146,262,354,405],eyes:[0,-2,.97],nose:2,mouth:6},
+ // Strong upper cheeks, straight mandibular planes and a short pointed chin.
+ tapered:{d:"M84 184 C69 101 121 20 204 20 C287 20 339 101 324 184 C321 218 311 246 294 266 L222 347 Q211 360 204 365 Q197 360 186 347 L114 266 C97 246 87 218 84 184Z",jaw:"M108 247 L124 270 156 305 M300 247 L284 270 252 305",chin:"M193 350 Q199 358 204 361 Q209 358 215 350",neck:[156,252,349,395],eyes:[0,-1,1.035],nose:-1,mouth:3},
+ // Broad cheeks, a short lower third and a flattened chin arc.
+ compact:{d:"M82 186 C68 100 121 24 204 24 C287 24 340 100 326 186 C333 226 325 261 307 284 Q275 320 237 330 Q204 337 171 330 Q133 320 101 284 C83 261 75 226 82 186Z",jaw:"M94 248 Q105 282 140 304 M314 248 Q303 282 268 304",chin:"M179 328 Q204 334 229 328",neck:[151,257,328,390],eyes:[0,2,1.025],nose:-6,mouth:-12},
  oval:{d:"M86 185 C72 95 125 22 204 22 C283 22 336 95 320 188 C314 223 309 254 291 280 C272 310 244 337 221 350 Q204 360 187 350 C163 337 135 310 116 280 Q91 244 86 185Z",jaw:"M112 252 Q118 281 143 309 M296 252 Q290 281 265 309",chin:"M186 347 Q204 359 222 347",neck:[153,255,350,396],eyes:[0,2,.98],nose:0,mouth:4},
  angular:{d:"M86 185 C72 95 125 22 204 22 C283 22 336 95 320 188 Q316 227 314 255 Q312 281 296 302 Q270 329 231 354 Q205 361 177 354 Q138 329 112 302 Q96 281 94 255Z",jaw:"M102 240 Q103 278 119 298 L155 328 M306 240 Q305 278 289 298 L253 328",chin:"M179 350 Q204 355 229 350",neck:[142,266,351,403],eyes:[0,-3,1.02],nose:3,mouth:7},
  round:{d:"M86 185 C72 95 125 22 204 22 C283 22 336 95 320 188 Q333 237 309 276 Q285 317 242 334 Q204 352 166 334 Q123 317 99 276 Q75 237 86 185Z",jaw:"M101 241 Q112 285 146 308 M307 241 Q296 285 262 308",chin:"M184 338 Q204 344 224 338",neck:[159,249,335,392],eyes:[0,3,1.015],nose:-3,mouth:-4},

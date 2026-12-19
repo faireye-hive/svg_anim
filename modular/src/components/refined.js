@@ -9,9 +9,53 @@ const shapes={
  original:[-18,22,19,20,5],almond:[-16,19,17,17,4],wide:[-24,25,20,23,5],
  narrow:[-11,13,16,17,3],sharp:[-13,14,15,17,3]
 };
-function eye(s,i){
+// Normalized local drawing: outer canthus on the left, tear duct on the right.
+// Variants change lid curvature and corner heights, not just iris dimensions.
+const customEyes={
+ droop:{outer:7,inner:-4,arch:-24,lower:18,peak:-11,rx:17,ry:21,fold:5,lashes:2},
+ fox:{outer:-12,inner:6,arch:-16,lower:9,peak:-19,rx:13,ry:15,fold:4,lashes:1},
+ hooded:{outer:-1,inner:3,arch:-9,lower:15,peak:-4,rx:15,ry:18,fold:2,lashes:0},
+ roundIris:{outer:1,inner:0,arch:-31,lower:27,peak:-3,rx:20,ry:24,fold:6,lashes:3}
+};
+const round=v=>Math.round(v*100)/100;
+C.hasCustomEye=name=>Object.hasOwn(customEyes,name);
+C.customEyeArt=function(s,id,side=0,mirror=1){
+ const e=customEyes[s.eyeStyle], expr=s.expression, surprise=["surprised","fear"].includes(expr);
+ const open=surprise?1.17:expr==="angry"?.72:expr==="happy"?.86:1;
+ const o=e.outer+(expr==="sad"?2:0),n=e.inner+(expr==="angry"?6:0);
+ const a=round(e.arch*open),b=round(e.lower*(expr==="happy"?.68:1));
+ const w=36-6*side,inner=29-7*side,peak=e.peak*(1-side*.4);
+ const lid='M-'+w+' '+o+' C-'+(w-5)+' '+(a+3)+' '+peak+' '+(a-4)+' 7 '+a+' Q'+(inner-6)+' '+(a+4)+' '+inner+' '+n;
+ const bottom=' Q'+(inner-8)+' '+(b-4)+' 7 '+b+' Q-'+(w-9)+' '+(b+3)+' -'+w+' '+o+'Z';
+ const strokeTail=' L-'+(w+6)+' '+(o-3)+' Q-'+(w+1)+' '+(o+2)+' -'+w+' '+o+'Z';
+ let glints='';
+ for(let i=0;i<e.lashes;i++)glints+=line('M-'+(w-2-i*3)+' '+(o-2-i*2)+' l-'+(5-i)+' -'+(3+i),1.3);
+ if(s.eyesClosed){
+   const arc=(expr==="happy"?-13:8)+(s.eyeStyle==="hooded"?0:1);
+   return line('M-'+w+' '+o+' Q0 '+arc+' '+inner+' '+n,2.5)
+     +line('M-'+(w+5)+' '+(o-2)+' Q-'+(w-3)+' '+(o+3)+' -'+(w-11)+' '+round(o*.64+arc*.36),1.6)+glints;
+ }
+ // Keep pupils clipped to the aperture while looking or changing expression.
+ const dx=({left:-7,right:7}[s.gaze]||0)*mirror*(1-.45*side)+side*7;
+ const dy={up:-4,down:4}[s.gaze]||0,rx=round(e.rx*(1-.53*side)),ry=e.ry;
+ const fill=line(lid+bottom,1.1,"#fffdf9"), mask='<defs><clipPath id="'+id+'"><path d="'+lid+bottom+'"/></clipPath></defs>';
+ const iris='<g clip-path="url(#'+id+')"><g transform="translate('+round(dx)+' '+dy+')">'+
+   '<ellipse rx="'+rx+'" ry="'+ry+'" fill="url(#irisGrad)" stroke="'+ink+'" stroke-width="1.6"/>'+
+   '<ellipse rx="'+round(rx*(surprise?.21:.32))+'" ry="'+round(ry*.48)+'" fill="'+ink+'"/>'+
+   '<path d="M-'+round(rx*.61)+' '+round(ry*.56)+' Q0 '+round(ry*.92)+' '+round(rx*.57)+' '+round(ry*.54)+'" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="1.5"/>'+
+   '<ellipse cx="'+round(-rx*.30*mirror)+'" cy="'+round(-ry*.30)+'" rx="'+round(rx*.20)+'" ry="3.2" fill="#fff"/>'+
+   '<circle cx="'+round(rx*.42*mirror)+'" cy="2" r="1.55" fill="#fff"/></g></g>';
+ const lash=line(lid+' Q'+(inner-8)+' '+(a+7)+' 7 '+(a+3)+' C'+peak+' '+(a-1)+' -'+(w-7)+' '+(a+7)+' -'+w+' '+o+strokeTail,1,ink);
+ const crease=line('M-'+(w-9)+' '+(a+1-e.fold)+' Q'+peak+' '+(a-7-e.fold)+' '+(inner-7)+' '+(a+4-e.fold),e.fold===2?1.6:1);
+ return mask+fill+iris+lash+glints+crease;
+};
+function eye(s,i,side=0,dir=1){
+ if(C.hasCustomEye(s.eyeStyle)){
+   const mirror=i?-1:1;
+   return '<g transform="translate('+(i?261:145)+' 204) scale('+mirror+' 1)">'+C.customEyeArt(s,"styled-eye-"+i,side,mirror*dir)+'</g>';
+ }
  const [top,bottom,rx,ry,lash]=shapes[s.eyeStyle], x=i?261:145, mirror=i?-1:1;
- const dx=({left:-9,right:9,center:0,up:0,down:0}[s.gaze])*mirror;
+ const dx=({left:-9,right:9,center:0,up:0,down:0}[s.gaze])*mirror*dir*(1-.5*side)+8*side;
  const dy={up:-5,down:5}[s.gaze]||0;
  const angry=s.expression==="angry", surprise=s.expression==="surprised"||s.expression==="fear";
  const t=angry?top*.47:surprise?top-3:top, b=bottom;
@@ -28,7 +72,7 @@ function eye(s,i){
    const rays=Array.from({length:18},(_,n)=>{const a=(n+1)*Math.PI/19;return `<path d="M${Math.cos(a)*rx*.77} ${Math.sin(a)*ry*.77} L${Math.cos(a)*rx*.91} ${Math.sin(a)*ry*.91}"/>`;}).join("");
    content=`<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>`+
    line(outline,1.2,"#fff")+
-   `<g clip-path="url(#${id})"><g transform="translate(${dx} ${dy})"><ellipse rx="${rx}" ry="${ry}" fill="url(#irisGrad)" stroke="${ink}" stroke-width="1.75"/>
+   `<g clip-path="url(#${id})"><g transform="translate(${dx} ${dy}) scale(${1-.55*side} 1)"><ellipse rx="${rx}" ry="${ry}" fill="url(#irisGrad)" stroke="${ink}" stroke-width="1.75"/>
    <g fill="none" stroke="${ink}" stroke-width=".65" opacity=".44">${rays}</g>
    <ellipse rx="${surprise?3.7:5}" ry="${surprise?5.3:8}" fill="${ink}"/>
    <ellipse cx="${-6*mirror}" cy="-5" rx="5" ry="4.5" fill="#fff"/><circle cx="${9*mirror}" cy="-3" r="2.5" fill="#fff"/><circle cy="${ry*.62}" r="1.8" fill="#fff" opacity=".85"/></g></g>`+

@@ -41,13 +41,13 @@
       <section class="head-pose" aria-labelledby="pose-title">
         <div class="pose-heading"><h3 id="pose-title">Posição da cabeça</h3><button class="button small" id="head-center" type="button">Centralizar</button></div>
         <label class="pose-slider" for="head-yaw"><span>Giro do rosto</span><output id="head-yaw-value" for="head-yaw">0°</output></label>
-        <input id="head-yaw" type="range" min="-90" max="90" value="0" step="5" aria-label="Giro do rosto">
-        <div class="pose-presets" aria-label="Vistas predefinidas">
-          <button type="button" id="pose-left-profile" class="pose-preset">Perfil E.</button>
-          <button type="button" id="pose-left-three" class="pose-preset">¾ E.</button>
-          <button type="button" id="pose-front" class="pose-preset">Frente</button>
-          <button type="button" id="pose-right-three" class="pose-preset">¾ D.</button>
-          <button type="button" id="pose-right-profile" class="pose-preset">Perfil D.</button>
+        <input id="head-yaw" type="range" min="-90" max="90" value="0" step="1" aria-label="Giro do rosto">
+        <div class="pose-presets" role="group" aria-label="Vistas predefinidas">
+          <button type="button" id="pose-left-profile" class="pose-preset" aria-label="Perfil esquerdo, 90 graus">Perfil E.</button>
+          <button type="button" id="pose-left-three" class="pose-preset" aria-label="Três quartos à esquerda, 45 graus">¾ E.</button>
+          <button type="button" id="pose-front" class="pose-preset" aria-label="Vista frontal">Frente</button>
+          <button type="button" id="pose-right-three" class="pose-preset" aria-label="Três quartos à direita, 45 graus">¾ D.</button>
+          <button type="button" id="pose-right-profile" class="pose-preset" aria-label="Perfil direito, 90 graus">Perfil D.</button>
         </div>
         <label class="pose-slider" for="head-tilt"><span>Inclinação do pescoço</span><output id="head-tilt-value" for="head-tilt">0°</output></label>
         <input id="head-tilt" type="range" min="-15" max="15" value="0" step="1" aria-label="Inclinação do pescoço">
@@ -182,6 +182,7 @@
 <script src="src/components/mouth-studio.js"></script>
 <script src="src/components/wardrobe.js"></script>
 <script src="src/components/hair/asymmetric.js"></script>
+<script src="src/components/hair/atelier.js"></script>
 <script src="src/components/perspective.js"></script>
 <script src="src/components/user-profile.js"></script>
 <script src="src/speech.js"></script>

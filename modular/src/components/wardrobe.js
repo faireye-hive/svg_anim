@@ -20,13 +20,11 @@ function dims(s){
  const [n,length]=necks[s.neckStyle],cx=204,base=chin+48+length;
  const left=cx-b.width,right=cx+b.width;
  const shoulderY=base+b.slope, armY=shoulderY+43, waistY=612;
- const angle=Math.abs(s.headYaw||0),dir=s.headYaw<0?-1:1;
- const k=Math.min(1,angle/60),mix=(a,b,t)=>a+(b-a)*t;
- const anchors=C.userProfileAnchors?.({...s,headYaw:Math.max(60,angle)})||{back:[128,272],front:[189,307]};
+ const dir=s.headYaw<0?-1:1;
+ const anchors=C.turnedNeckTop?.(s,n,chin-56,chin-56)||{back:[cx-n,chin-56],front:[cx+n,chin-56]};
  const back=anchors.back,front=anchors.front;
- const a=dir>0?back:[408-front[0],front[1]],z=dir>0?front:[408-back[0],back[1]];
- const topL=mix(cx-n,a[0],k),topR=mix(cx+n,z[0],k);
- const topLY=mix(chin-56,a[1],k),topRY=mix(chin-56,z[1],k);
+ const [topL,topLY]=dir>0?back:[408-front[0],front[1]];
+ const [topR,topRY]=dir>0?front:[408-back[0],back[1]];
  return {...b,cx,chin,n,base,left,right,shoulderY,armY,waistY,l:cx-n,r:cx+n,topL,topR,topLY,topRY};
 }
 function anatomyOutline(d){
