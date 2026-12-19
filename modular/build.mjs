@@ -9,7 +9,11 @@ const scripts = [
   "src/core.js", "src/vector-model.js", "src/vector-geometry.js", "src/reference-views.js", "src/components/user-profile-data.js", "src/vector-editor.js", "src/components/base.js", "src/components/eyes.js",
   "src/components/expression.js", "src/components/hair/long.js",
   "src/components/hair/short.js", "src/components/hair/ponytail.js",
-  "src/components/finish.js", "src/components/variants.js", "src/components/refined.js", "src/components/hair/studio.js", "src/components/anatomy.js", "src/components/mouth-studio.js", "src/components/wardrobe.js", "src/components/hair/asymmetric.js", "src/components/hair/atelier.js", "src/components/perspective.js", "src/components/user-profile.js", "src/speech.js", "src/ui.js"
+  "src/components/finish.js", "src/components/variants.js", "src/components/refined.js", "src/components/hair/studio.js", "src/components/anatomy.js", "src/components/mouth-studio.js", "src/components/wardrobe.js", "src/components/hair/asymmetric.js", "src/components/hair/atelier.js", "src/components/perspective.js", "src/components/user-profile.js",
+  "src/characters/ficha/catalog.js",
+  ...["hair-back","neck","ears","face","eyes","eyebrows","nose","mouth","hair-front"]
+    .map(part=>"src/characters/ficha/poses/frontal/"+part+".js"),
+  "src/speech.js", "src/ui.js"
 ];
 const panel = await readFile(path.join(root, "src/vector-panel.html"), "utf8");
 const template = (await readFile(path.join(root, "src/template.html"), "utf8")).replace("<!-- VECTOR PANEL -->",panel);

@@ -10,6 +10,10 @@ Abra [index.html](index.html) no navegador. A versão autossuficiente funciona s
 
 Em **Giro do rosto**, arraste de −90° a +90° ou use os atalhos de frente, três-quartos e perfil. O controle **Inclinação** é separado. Em **Personalização**, combine formato do rosto, olhos e cabelo; a pose é preservada quando você troca uma peça.
 
+## Personagem da ficha
+
+No painel **Personagem**, escolha **Cabelo simples · ficha**. É a pose de frente vetorizada a partir da ficha, em nove peças. No **Editor de desenho**, selecione uma parte para editar suas curvas; use **Exportar SVG** para baixar tudo junto. A opção **Clássico** recupera o modo com giro, expressões e fala. Na ficha, a rotação fica desativada até haver outras poses vetorizadas.
+
 ## Editor de desenho
 
 No topo do estúdio, abra **Editor de desenho** para editar curvas e pontos por parte do personagem. É possível carregar e ajustar uma imagem de referência, desenhar novas linhas e desfazer alterações. Em **Referências de perfil**, escolha o SVG lateral fornecido ou as vistas de 60° e 90°.

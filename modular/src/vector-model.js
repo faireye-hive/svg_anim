@@ -24,7 +24,9 @@ const groups={
  neck:["neckStyle","bodyStyle","faceStyle","clothing"],"neck-detail":["neckStyle","bodyStyle","faceStyle"],"turned-neck":["neckStyle","bodyStyle","faceStyle"],
  clothing:["clothing","bodyStyle","neckStyle","faceStyle"],"expression-effects":["expression","eyesClosed"]
 };
-function scope(layer,s){return [layer,...(groups[layer]||[]).map(k=>k+"="+s[k]),"yaw="+(s.headYaw||0),"tilt="+(s.headTilt||0)].join("|");}
+function scope(layer,s){
+ if(s.characterPreset==="ficha-frente")return layer+"|preset=ficha-frente|pose=0";
+ return [layer,...(groups[layer]||[]).map(k=>k+"="+s[k]),"yaw="+(s.headYaw||0),"tilt="+(s.headTilt||0)].join("|");}
 function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
 function validD(d){return typeof d==="string"&&d.length>0&&d.length<=60000&&/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(d)&&/^[\s]*[Mm]/.test(d);}
 function color(v){return v==="none"||typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);}
