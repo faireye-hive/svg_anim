@@ -191,6 +191,10 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 .vector-stage > svg { overflow: hidden; }
 .vector-stage[data-mode=pan] { cursor: grab; }
 
+.manhua-options > .status { color: var(--muted); margin: -2px 0 10px; }
+
+.manhua-options .button[aria-pressed="true"] { color: var(--accent); background: var(--accent-light); border-color: var(--accent); }
+
 </style>
 </head>
 <body>
@@ -252,6 +256,14 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
         </button>
       </div>
       <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section manhua-options" aria-labelledby="manhua-title">
+        <h3 id="manhua-title">Retratos manhua</h3>
+        <p class="status">Desenhados de frente, em três quartos e de perfil. Você pode editar as mechas separadamente.</p>
+        <div class="actions">
+          <button class="button" id="manhua-bob" type="button">Chanel manhua</button>
+          <button class="button" id="manhua-noble" type="button">Princesa manhua</button>
+        </div>
+      </section>
       <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
       <fieldset class="control-section">
         <legend>Penteado</legend>
@@ -358,9 +370,9 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
     skinColor: "#f7f6f2", expression: "sad", eyesClosed: false, faceStyle: "original", eyeStyle: "original", mouthStyle: "original", noseStyle: "original", earStyle: "original", browStyle: "original", gaze: "center", viseme: "rest", hairMotion: false, headYaw: 0, headTilt: 0, bodyStyle: "original", neckStyle: "original", clothing: "none", vectorEdits: Object.freeze([]), clothingColor: "#455671", accentColor: "#f0ebe2" 
   });
   const choices = Object.freeze({
-    hairStyle: Object.freeze(["long", "short", "ponytail", "spiky", "bob", "swept", "wavy", "undercut", "bangs", "slick", "curtains", "bun", "pigtails", "curls", "crop", "braid", "mullet", "asymmetricWaves", "himeLayers", "tideLob", "bald"]),
+    hairStyle: Object.freeze(["long", "short", "ponytail", "spiky", "bob", "swept", "wavy", "undercut", "bangs", "slick", "curtains", "bun", "pigtails", "curls", "crop", "braid", "mullet", "asymmetricWaves", "himeLayers", "tideLob", "manhuaBob", "manhuaNoble", "bald"]),
     expression: Object.freeze(["sad", "happy", "angry", "neutral", "surprised", "shy", "fear", "crying"]),
-    faceStyle: ["original","oval","angular","round","heart","square","diamond","long","soft","pear","tapered","compact"], eyeStyle: ["original","almond","wide","narrow","sharp","droop","fox","hooded","roundIris"], mouthStyle: ["original","thin","full","wide","petite","soft","mature","cupid","smile","grin","smirk","parted","fanged","firm"], noseStyle: ["original","small","straight","strong","button","broad","aquiline","delicate","simple"], earStyle: ["original","small","pointed","rounded","attached","prominent","elongated"], browStyle: ["original","thin","thick","straight","arched","angled","soft","bushy","short"], gaze: ["center","left","right","up","down"], viseme: ["rest","a","e","i","o","u","m","f","l","s"], bodyStyle:["original","slender","feminine","masculine","athletic","delicate","stocky","androgynous"], neckStyle:["original","slender","long","strong","short","wide"], clothing:["none","tee","vneck","tank","turtleneck","shirt","uniform","sailor","hoodie","blazer","leather","dress","offshoulder","kimono"]
+    faceStyle: ["original","oval","angular","round","heart","square","diamond","long","soft","pear","tapered","compact","manhua"], eyeStyle: ["original","almond","wide","narrow","sharp","droop","fox","hooded","roundIris"], mouthStyle: ["original","thin","full","wide","petite","soft","mature","cupid","smile","grin","smirk","parted","fanged","firm"], noseStyle: ["original","small","straight","strong","button","broad","aquiline","delicate","simple"], earStyle: ["original","small","pointed","rounded","attached","prominent","elongated"], browStyle: ["original","thin","thick","straight","arched","angled","soft","bushy","short"], gaze: ["center","left","right","up","down"], viseme: ["rest","a","e","i","o","u","m","f","l","s"], bodyStyle:["original","slender","feminine","masculine","athletic","delicate","stocky","androgynous"], neckStyle:["original","slender","long","strong","short","wide"], clothing:["none","tee","vneck","tank","turtleneck","shirt","uniform","sailor","hoodie","blazer","leather","dress","offshoulder","kimono"]
   });
   const colorKeys = ["hairColor", "eyeColor", "skinColor", "clothingColor", "accentColor"];
   function color(value) {
@@ -435,7 +447,7 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
     const content = layers.map(([id, part]) => {
       const rendered = C.variant ? C.variant(id, s, part.renderer) : part.renderer(s);
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
-      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))"/g, (_, name) => 'id="'+prefix+name+'"');
+      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|noble-(?:fall|fringe))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|noble-(?:fall|fringe))"/g, (_, name) => 'id="'+prefix+name+'"');
       if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
       return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
     }).filter(Boolean).join("\n");
@@ -2669,6 +2681,335 @@ C.referenceViews.user="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ori
 
 </script>
 <script>
+/* src/components/manhua-face.js */
+(function(C){
+"use strict";
+// Corresponding cubic Béziers: crown, temple, brow, nose tip, nostril,
+// philtrum/lips, chin, mandibular angle and occiput. Right-positive drawing.
+const K=[
+{deg:0,eye:[147,202,1,260,202,1],ear:[94,230,1],neck:[150,321,256,321],nose:[204,254],lip:[204,297],face:[
+[204,30],[270,30,315,82,318,154],[320,174,320,195,314,217],[313,231,311,241,307,253],[304,268,302,275,296,284],[287,300,275,313,259,324],[238,340,214,352,204,352],[194,352,170,340,149,324],[124,303,107,278,101,254],[92,228,88,186,90,154],[93,82,138,30,204,30]]},
+{deg:30,eye:[178,201,1,279,200,.77],ear:[112,228,1.08],neck:[149,303,234,339],nose:[259,252],lip:[253,296],face:[
+[193,30],[265,30,316,86,319,155],[321,179,321,196,316,216],[316,228,315,240,313,251],[310,263,307,275,303,283],[296,300,286,314,273,327],[256,343,244,352,234,351],[213,348,183,334,159,317],[132,299,108,271,99,247],[90,220,81,182,84,151],[88,82,125,30,193,30]]},
+{deg:45,eye:[200,201,.97,289,200,.61],ear:[126,227,1.17],neck:[149,297,224,341],nose:[282,251],lip:[271,297],face:[
+[183,30],[259,30,313,83,318,154],[320,177,320,196,315,216],[315,228,316,241,316,251],[315,262,312,274,309,283],[302,301,296,314,284,329],[269,348,258,353,248,351],[224,347,192,335,166,317],[137,297,111,275,100,250],[87,224,76,185,78,151],[81,83,113,30,183,30]]},
+{deg:60,eye:[222,200,.86,299,198,0],ear:[150,226,1.26],neck:[151,297,218,336],nose:[308,253],lip:[288,297],face:[
+[174,30],[249,30,308,82,315,155],[318,178,316,194,312,214],[311,227,317,239,321,252],[320,259,313,266,312,274],[311,287,307,311,295,330],[283,348,272,353,263,350],[229,346,202,336,176,317],[146,294,120,278,104,253],[85,223,70,184,71,150],[73,82,107,30,174,30]]},
+{deg:90,eye:[259,199,.65,298,197,0],ear:[174,224,1.33],neck:[149,288,211,326],nose:[317,253],lip:[298,294],face:[
+[167,30],[236,30,294,73,306,150],[310,174,311,194,306,215],[300,230,314,246,320,253],[323,260,311,263,308,270],[304,280,307,283,304,288],[307,296,299,329,278,347],[266,351,240,338,212,327],[181,317,122,281,100,254],[82,233,62,184,62,149],[63,82,101,30,167,30]]}
+];
+const ink="#29232a",soft="#8a6667",f=n=>+n.toFixed(2),lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+function pose(s){
+ const a=Math.abs(s.headYaw||0);let i=K.findIndex(k=>k.deg>=a); if(i<=0)i=1;
+ const A=K[i-1],B=K[i],t=clamp((a-A.deg)/(B.deg-A.deg),0,1);
+ const v=(x,y)=>x.map((n,j)=>f(lerp(n,y[j],t)));
+ const o={a,k:a/90};
+ for(const k of ["eye","ear","neck","nose","lip"])o[k]=v(A[k],B[k]);
+ o.face=A.face.map((seg,j)=>v(seg,B.face[j]));return o;
+}
+C.manhuaFacePose=pose;
+// Canonical coordinates. The wardrobe renderer owns horizontal mirroring.
+C.manhuaNeckTop=s=>{
+ const [x,y,z,w]=pose(s).neck;
+ return {back:[x,y],front:[z,w]};
+};
+function line(d,w=1.5,fill="none",stroke=ink){
+ return '<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
+}
+const shade=(d,c,o)=>'<path d="'+d+'" fill="'+c+'" opacity="'+o+'"/>';
+const svgPath=p=>"M"+p.face[0].join(" ")+p.face.slice(1).map(x=>" C"+x.join(" ")).join("")+"Z";
+const ell=(x,y,rx,ry,c,o=1)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'" opacity="'+o+'"/>';
+function eye(s,p,i){
+ const [x,y,sx]=p.eye.slice(i*3,i*3+3);
+ if(sx<.16)return "";
+ const turn=i?1-sx:p.k,tilt=s.expression==="angry"?4:s.expression==="sad"?-2:0;
+ const e=s.eyeStyle;
+ const h=(e==="wide"?17:e==="narrow"||e==="hooded"?9:e==="fox"?12:15)+(s.expression==="surprised"?3:0);
+ const inner=-2+tilt,edge=-3-3*turn,low=10-3*turn;
+ const d="M-36 "+edge+" C-22 "+(-h-5)+" 14 "+(-h-5)+" 30 "+inner+" C16 "+(low+6)+" -18 "+(low+7)+" -36 "+edge+"Z";
+ const id="eye-clip-"+i,sgn=i?-1:1;
+ const dx=(s.gaze==="left"?-6:s.gaze==="right"?6:0)*sgn*(s.headYaw<0?-1:1)+5*turn;
+ const dy=s.gaze==="up"?-3:s.gaze==="down"?3:0,rx=f(13-3*turn);
+ let body;
+ if(s.eyesClosed){
+   const cy=s.expression==="happy"?-13:10;
+   body=line("M-36 -3 Q-6 "+cy+" 30 "+inner,3.15)+line("M-34 -1 l-7 3 M-29 2 l-5 4",1.15);
+ }else{
+   body='<defs><clipPath id="'+id+'"><path d="'+d+'"/></clipPath></defs>'+line(d,1.05,"#fffdfa")+
+    '<g clip-path="url(#'+id+')" transform="translate(0 0)">'+
+    ell(dx,dy,rx,15,"url(#irisGrad)")+ell(dx,dy-1,rx*.39,8,ink)+ell(dx-4,dy-5,3.5,3.1,"#fff")+ell(dx+4,dy+4,1.65,1.5,"#fff",.72)+'</g>'+
+    line("M-44 -7 Q-37 -5 -34 -8 C-20 "+(-h-8)+" 13 "+(-h-8)+" 30 "+inner+" C12 "+(-h-1)+" -16 "+(-h-2)+" -33 -4Z",1.07,ink)+
+    line("M-36 -7 l-7 -4 M-37 -5 l-8 2 M-33 -6 l-6 -6",.85)+line("M-21 8 Q-3 17 17 10 M-25 9 l-3 3",.8,"none",soft)+
+    line("M-29 "+(-h-9)+" Q-3 "+(-h-17)+" 22 "+(-h-8),.85,"none",soft);
+ }
+ return '<g transform="translate('+x+' '+y+') scale('+(sgn*sx)+' '+f(1-.23*turn)+')">'+body+'</g>';
+}
+function brows(s,p){
+ let out="";
+ for(let i=0;i<2;i++){
+   const [x,y,w]=p.eye.slice(i*3,i*3+3);if(w<.16)continue;
+   const t=s.expression==="angry"?9:s.expression==="sad"?-5:0;
+   out+='<g transform="translate('+x+' '+(y-37)+') scale('+(i?-w:w)+' 1)">'+
+   line("M-34 1 C-20 -10 7 "+(-12+t*.45)+" 26 "+(t-1)+" C5 "+(-7+t*.45)+" -17 -6 -34 1Z",.5,C.shade(s.hairColor,-.40))+'</g>';
+ }
+ return out;
+}
+function ear(s,x,y,scale){
+ return '<g transform="translate('+x+' '+y+') scale('+scale+')">'+
+ line("M9 -21 C-3 -31 -15 -26 -17 -11 C-20 2 -13 18 -1 25 Q7 30 13 19",1.45,s.skinColor)+
+ shade("M-10 -11 Q-5 -21 7 -13 Q-2 -5 3 7 L-2 17 Q-12 5 -10 -11Z",C.shade(s.skinColor,-.18),.43)+
+ line("M-10 -11 Q-8 -24 4 -18 M0 -10 Q-7 -8 -4 1 Q-2 5 4 5 M5 9 Q12 13 5 19",.85,"none",soft)+'</g>';
+}
+const mirror=v=>'<g transform="translate(408 0) scale(-1 1)">'+v+'</g>';
+function neck(s,p){
+ const [x,y,z,w]=p.neck,bl=lerp(146,138,p.k),br=lerp(262,230,p.k);
+ const l="M"+x+" "+y+" C"+(x+4)+" "+(y+27)+" "+(bl+12)+" 379 "+bl+" 395 Q132 410 79 427 Q37 438 0 457";
+ const r="M"+z+" "+w+" C"+(z-6)+" "+(w+19)+" "+(br-10)+" 385 "+br+" 397 Q"+(br+18)+" 412 330 420 Q368 428 400 447";
+ // Fill follows the outline through the shoulders; the head hides its upper closure.
+ const full=l+" V500 H400 V447 Q368 428 330 420 Q"+(br+18)+" 412 "+br+" 397 C"+(br-10)+" 385 "+(z-6)+" "+(w+19)+" "+z+" "+w+" Z";
+ return shade(full,s.skinColor,1)+line(l+" "+r,1.85)+
+  shade("M"+x+" "+y+" Q"+lerp(205,185,p.k)+" "+lerp(364,329,p.k)+" "+z+" "+w+" L"+(z-3)+" "+(w+11)+" Q"+lerp(200,169,p.k)+" "+lerp(367,342,p.k)+" "+(x+4)+" "+(y+17)+"Z",C.shade(s.skinColor,-.26),.52)+
+  line("M74 440 Q126 425 155 431 M326 438 Q279 425 251 433",.9,"none",soft);
+}
+function render(s,id,p,frame){
+ const x=p.nose[0],y=p.nose[1],lx=p.lip[0],ly=p.lip[1],k=p.k;
+ switch(id){
+ case "face":return line(svgPath(p),2.10,s.skinColor);
+ case "face-detail": {
+   // A narrow warm wash rather than heavy construction lines.
+   const ax=p.eye[0]-12,ay=p.eye[1]+27;
+   return ell(ax,ay,21*(1-.4*k),6,C.shade(s.skinColor,-.25),.10)+
+    (p.eye[5]>.25?ell(p.eye[3]+5,p.eye[4]+27,16*p.eye[5],5,C.shade(s.skinColor,-.25),.10):"");
+ }
+ case "ears":return k<.42?'<g opacity="'+f(1-k/.42)+'">'+mirror(ear(s,94,230,1))+'</g>':"";
+ case "turned-ear":return ear(s,...p.ear);
+ case "ear-detail":case "eye-detail":case "eye-white":case "brow-detail":case "nose-detail":case "mouth-detail":case "expression-effects":return "";
+ case "eyes":return eye(s,p,0)+eye(s,p,1);
+ case "eyebrows":return brows(s,p);
+ case "nose":
+   return (k>.22&&k<.90?line("M"+f(x-7)+" "+f(y-22)+" Q"+f(x-8)+" "+f(y-10)+" "+f(x-2)+" "+f(y-4),.9,"none",soft):"")+
+    line("M"+f(x-2-10*k)+" "+f(y+4)+" q2 -2 4 0",1.35);
+ case "mouth":{
+   const fr=frame||C.mouthPoses?.[s.viseme],open=s.viseme!=="rest"||frame?Math.min(13,fr?.open||0):s.expression==="surprised"?7:0;
+   const w=(s.mouthStyle==="wide"?23:17)*(1-.36*k),corner=s.expression==="happy"?-3:s.expression==="sad"?2:0;
+   const right=lx+w*.52*(1-k),left=lx-w*.65;
+   const d="M"+f(left)+" "+f(ly+corner)+" Q"+lx+" "+(ly-2)+" "+f(right)+" "+ly;
+   return (open>1?line(d+" Q"+lx+" "+f(ly+open)+" "+f(left)+" "+f(ly+corner)+"Z",1.25,"#704e57"):line(d,1.22))+
+    line("M"+f(lx-4)+" "+(ly+6)+" q4 1 7 0",.75,"none",soft);
+ }
+ default:return null;
+ }
+}
+function placed(s,body){
+ if(!body)return body;
+ if(s.headYaw<0)body=mirror(body);
+ return s.headTilt?'<g transform="rotate('+s.headTilt+' 204 352)">'+body+'</g>':body;
+}
+C.manhuaFace=(s,id)=>{
+ if(!C.bodyCanvas?.(s)){
+   if(id==="neck")return s.headYaw<0?mirror(neck(s,pose(s))):neck(s,pose(s));
+   if(id==="neck-detail"||id==="turned-neck")return "";
+ }
+ return placed(s,render(s,id,pose(s)));
+};
+C.manhuaMouthFrame=(s,frame,active=true)=>placed(s,render(active?s:{...s,viseme:"rest"},"mouth",pose(s),active?frame:null));
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/components/hair/manhua-bob.js */
+// Manhua bob — editable closed cubic locks and paired strand paths.
+// Each lock has authored front, three-quarter and profile trajectories.
+(function(C){
+"use strict";
+const pattern=/-?\d+(?:\.\d+)?/g;
+const parts=[];
+const mirror=d=>{let i=0;return d.replace(pattern,v=>i++%2?v:408-Number(v));};
+function add(layer,ink,front,quarter,profile,reversedFront=front,reversedQuarter=quarter,reversedProfile=profile){
+ const chunks=front.split(pattern);
+ const values=[front,quarter,profile,reversedFront,reversedQuarter,reversedProfile].map(d=>{
+   if(d.split(pattern).join("|")!==chunks.join("|"))throw Error("Invalid bob keyframe topology");
+   return d.match(pattern).map(Number);
+ });
+ parts.push({layer,ink,path(yaw){
+   const a=Math.abs(yaw),i=a>45?1:0,t=(a-i*45)/45;
+   const offset=yaw<0?3:0;
+   const lo=values[offset+i],hi=values[offset+i+1];
+   return chunks.map((chunk,j)=>j?+(lo[j-1]+(hi[j-1]-lo[j-1])*t).toFixed(2)+chunk:chunk).join("");
+ }});
+}
+const rear=(...d)=>add("hair-back",...d),fore=(...d)=>add("hair-front",...d);
+rear("nape",
+ "M204 22 C124 18 69 86 72 171 C76 247 63 314 82 349 C109 377 158 362 204 346 C250 362 299 377 326 349 C345 314 332 247 336 171 C339 86 284 18 204 22Z",
+ "M192 22 C116 18 63 76 66 173 C68 246 52 315 73 354 C103 384 157 362 197 347 C241 370 298 369 321 339 C337 308 328 247 329 166 C327 84 269 18 192 22Z",
+ "M182 22 C103 18 51 79 55 175 C60 251 46 314 70 352 C92 382 142 372 176 357 C207 357 230 347 239 322 C247 290 224 244 264 172 C317 95 265 18 182 22Z");
+rear("strand",
+ "M103 241 C98 284 112 335 135 357 M305 241 C310 284 296 335 273 357",
+ "M92 235 C83 283 108 339 126 357 M306 233 C316 281 294 325 276 350",
+ "M82 233 C74 276 92 330 116 352 M212 222 C204 270 205 310 190 349");
+// Main crown circles the ear instead of adding an extra colored temple pad.
+fore("shell",
+ "M204 20 C134 18 76 56 68 150 C64 217 58 301 75 336 C87 358 111 374 133 372 C112 352 107 325 108 295 C100 239 107 168 126 128 C144 89 171 65 204 57 C237 65 264 89 282 128 C301 168 308 239 300 295 C301 325 296 352 275 372 C297 374 321 358 333 336 C350 301 344 217 340 150 C332 56 274 18 204 20Z",
+ "M192 20 C122 19 70 55 61 150 C55 219 52 306 69 341 C82 363 109 375 130 369 C107 350 108 319 113 289 C118 235 131 199 163 183 C195 165 215 111 229 67 C258 73 275 103 292 136 C313 175 322 229 307 288 C307 316 302 342 281 364 C302 361 325 341 332 326 C344 274 335 214 334 147 C327 57 267 16 192 20Z",
+ "M179 20 C107 19 53 58 48 152 C53 223 45 305 66 340 C78 362 110 375 131 367 C106 346 107 323 115 291 C128 266 129 223 154 210 C183 191 207 137 230 67 C255 61 271 83 285 110 C303 144 306 187 300 215 C299 222 298 227 294 235 C304 230 312 219 316 209 C325 183 324 131 309 97 C290 49 242 18 179 20Z");
+fore("near",
+ "M220 42 C181 41 133 77 112 132 C91 181 91 253 95 303 C96 335 104 355 124 364 C113 338 117 290 114 257 C111 207 115 176 136 158 C167 146 201 116 220 42Z",
+ "M229 43 C177 42 128 74 109 135 C85 198 88 267 91 302 C94 334 109 357 128 365 C115 338 122 295 134 264 C146 226 163 205 183 186 C212 157 224 114 229 43Z",
+ "M233 43 C177 36 130 73 108 140 C86 205 86 265 94 313 C101 342 118 360 137 366 C119 343 138 292 154 265 C154 235 162 222 184 209 C214 187 225 109 233 43Z",
+ mirror("M220 43 C247 47 277 71 296 119 C314 167 319 237 316 294 C316 327 301 351 283 362 C292 336 290 294 290 262 C293 212 294 176 274 147 C247 121 228 88 220 43Z"));
+fore("fringe",
+ "M222 44 C187 57 143 78 122 126 C113 144 113 170 106 188 C144 188 199 166 214 102 C218 86 225 66 222 44Z",
+ "M242 48 C202 51 164 81 142 128 C134 153 141 179 139 195 C190 184 232 156 235 103 C239 82 243 65 242 48Z",
+ "M249 50 C212 53 179 85 164 131 C156 157 155 183 155 208 C201 185 250 164 256 109 C259 86 255 64 249 50Z",
+ mirror("M222 44 C187 57 143 78 122 126 C113 144 113 170 106 188 C144 188 199 166 214 102 C218 86 225 66 222 44Z"),
+ "M229 42 C262 56 284 91 297 130 C305 149 309 161 313 176 C281 166 255 144 245 100 C240 81 233 64 229 42Z",
+ "M236 46 C268 58 297 90 308 122 C315 146 319 172 311 198 C298 177 288 140 263 106 C253 87 239 67 236 46Z");
+fore("far",
+ "M220 43 C247 47 277 71 296 119 C314 167 319 237 316 294 C316 327 301 351 283 362 C292 336 290 294 290 262 C293 212 294 176 274 147 C247 121 228 88 220 43Z",
+ "M242 48 C269 51 293 74 311 122 C326 158 329 215 322 270 C320 302 307 332 292 346 C299 316 299 280 300 251 C303 215 304 187 291 158 C280 130 246 98 242 48Z",
+ "M246 50 C272 49 294 72 307 117 C316 148 319 176 312 197 C310 207 306 213 300 219 C303 203 303 180 300 163 C295 139 285 123 271 108 C253 86 250 70 246 50Z",
+ mirror("M220 42 C181 41 133 77 112 132 C91 181 91 253 95 303 C96 335 104 355 124 364 C113 338 117 290 114 257 C111 207 115 176 136 158 C167 146 201 116 220 42Z"));
+fore("gleam",
+ "M111 126 C124 77 156 56 185 45 C156 65 135 91 111 126Z M289 105 C270 68 248 54 235 50 C259 64 275 86 289 105Z",
+ "M106 124 C127 73 164 52 197 44 C166 64 134 86 106 124Z M305 113 C285 71 262 60 247 52 C271 71 285 88 305 113Z",
+ "M97 127 C112 74 156 50 197 42 C155 63 119 90 97 127Z M301 106 C285 73 266 62 252 56 C273 71 286 86 301 106Z",
+ "M119 105 C134 68 157 54 173 50 C149 64 133 86 119 105Z M297 126 C284 77 252 56 223 45 C252 65 273 91 297 126Z");
+fore("strand",
+ "M108 201 C94 239 96 299 107 321 M300 201 C314 239 312 299 301 321 M166 89 C145 109 131 139 126 156 M267 89 C280 111 287 131 292 155",
+ "M107 192 C93 235 94 296 106 324 M307 173 C321 213 313 280 302 307 M188 86 C169 108 154 136 152 156 M278 84 C292 105 304 132 308 155",
+ "M103 186 C88 234 94 297 109 329 M306 142 C316 166 309 189 304 195 M204 85 C185 110 171 137 166 166 M275 83 C290 107 296 128 300 148",
+ "M108 201 C94 239 96 299 107 321 M300 201 C314 239 312 299 301 321 M141 89 C128 111 121 131 116 155 M242 89 C263 109 277 139 282 156");
+C.manhuaBob=(s,id)=>{
+ if(s.hairStyle!=="manhuaBob"||!["hair-front","hair-back","hair-front-detail","hair-back-detail"].includes(id))return null;
+ const yaw=s.headYaw||0,c=s.hairColor;
+ const fills={nape:C.shade(c,-.36),shell:C.shade(c,-.025),near:C.shade(c,-.055),fringe:C.shade(c,.055),far:c,gleam:C.shade(c,.25),strand:"none"};
+ const widths={nape:2.2,shell:2.55,near:1.6,fringe:1.5,far:1.6,gleam:0,strand:.94};
+ const rendered=parts.filter(p=>p.layer===id).map(p=>{
+   const stroke=p.ink==="gleam"?"none":p.ink==="strand"?C.shade(c,-.62):"#202027";
+   return '<path d="'+p.path(yaw)+'" fill="'+fills[p.ink]+'" stroke="'+stroke+'" stroke-width="'+widths[p.ink]+'" stroke-linecap="round" stroke-linejoin="round"/>';
+ }).join("");
+ if(!rendered)return "";
+ const oriented=yaw<0?'<g transform="translate(408 0) scale(-1 1)">'+rendered+'</g>':rendered;
+ return s.headTilt?'<g transform="rotate('+s.headTilt+' 204 350)">'+oriented+'</g>':oriented;
+};
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/components/hair/manhua-noble.js */
+(function(C){
+"use strict";
+// Three authored views. Matching Bézier spans keep each lock attached to its
+// follicle, temple and gathering point as the head turns.
+const locks={
+fall:[
+"M103 131 C64 167 66 251 75 308 C71 369 63 419 25 493 C77 480 111 451 126 407 C145 354 133 282 160 240 C180 232 228 232 249 240 C275 282 263 354 282 407 C297 451 331 480 383 493 C345 419 337 369 333 308 C342 251 344 167 305 131 Z",
+"M77 119 C46 162 62 232 70 302 C73 376 50 438 10 491 C61 473 101 450 122 398 C142 351 127 287 154 234 C188 215 229 225 247 241 C261 283 246 343 256 383 C268 423 285 461 320 487 C290 426 291 363 301 310 C318 222 332 156 301 112 Z",
+"M57 103 C28 155 47 226 66 284 C83 359 48 400 17 477 C72 456 100 434 121 389 C147 340 124 276 157 226 C176 210 194 227 198 252 C205 296 180 337 193 374 C210 427 234 460 269 485 C246 430 243 379 247 336 C252 270 275 181 269 130 Z"],
+cap:[
+"M204 30 C136 16 78 69 78 137 C74 161 82 187 97 195 C109 192 116 170 128 150 C157 119 178 83 204 69 C231 83 250 119 280 150 C292 170 299 192 311 195 C326 187 334 161 330 137 C330 69 272 16 204 30 Z",
+"M243 31 C170 13 72 52 66 126 C58 155 66 185 90 199 C115 197 142 178 160 153 C200 129 227 92 248 62 C274 77 284 105 302 128 C317 148 321 173 328 184 C339 171 339 147 332 126 C321 69 282 35 243 31 Z",
+"M245 34 C178 6 67 43 46 118 C36 160 51 199 81 215 C107 229 140 212 160 199 C207 177 249 125 289 94 C304 111 305 135 310 151 C310 170 307 180 308 187 C322 172 324 146 319 121 C310 74 276 45 245 34 Z"],
+near:[
+"M204 57 C185 38 153 54 132 83 C107 119 101 153 80 171 C89 194 110 195 133 177 C162 153 171 99 204 69 C208 65 208 61 204 57 Z",
+"M249 54 C216 38 183 46 150 77 C114 109 97 157 66 164 C70 196 110 214 147 192 C191 174 218 105 249 66 C254 60 253 56 249 54 Z",
+"M286 81 C258 49 217 38 169 55 C121 69 102 138 54 144 C49 180 88 221 139 218 C187 217 244 155 287 96 C291 91 291 85 286 81 Z"],
+far:[
+"M204 57 C223 38 255 54 276 83 C301 119 307 153 328 171 C319 194 298 195 275 177 C246 153 237 99 204 69 C200 65 200 61 204 57 Z",
+"M247 55 C274 41 295 69 304 93 C320 123 320 153 339 168 C335 190 314 190 304 167 C294 139 270 92 247 68 C245 62 244 59 247 55 Z",
+"M286 81 C302 73 318 100 318 119 C320 146 315 175 308 185 C317 170 316 147 309 133 C297 121 297 103 286 96 C284 91 284 85 286 81 Z"],
+ribbon:[
+"M202 54 C157 51 129 117 117 140 C104 162 95 172 85 173 C114 183 139 148 150 121 C168 80 189 64 202 54 Z",
+"M245 52 C198 50 162 90 135 120 C110 148 95 168 72 177 C112 197 150 145 168 121 C193 85 231 65 245 52 Z",
+"M284 79 C237 61 183 91 155 131 C121 175 92 178 64 168 C95 206 153 181 175 148 C210 107 262 101 284 79 Z"],
+threads:[
+"M196 55 C154 59 133 112 117 137 C104 161 97 168 86 173 M197 64 C162 90 150 149 122 173 M117 210 C100 257 112 338 88 392 C76 427 63 448 49 466 M107 211 C90 270 105 322 80 381 C61 429 56 444 44 456 M276 211 C306 274 280 333 308 393 C323 435 340 455 359 470",
+"M239 55 C185 64 157 102 129 132 C105 158 89 172 75 176 M244 61 C202 88 170 159 131 178 M134 211 C106 268 110 340 86 393 C68 431 55 450 39 465 M117 218 C90 275 100 329 76 378 C56 420 48 439 31 457 M265 215 C273 274 257 331 270 393 C277 431 290 453 305 472",
+"M277 83 C216 82 179 109 150 142 C113 174 89 182 65 169 M280 91 C252 113 186 188 134 199 M147 225 C112 272 115 345 87 387 C69 426 55 442 37 456 M124 231 C99 280 105 319 76 369 C59 409 44 434 30 446 M185 225 C203 265 174 328 205 388 C217 425 231 451 254 468"]
+};
+function blend(poses,a){
+ const i=a<=45?0:1,t=a<=45?a/45:(a-45)/45;
+ const values=[...poses[i+1].matchAll(/-?\d+(?:\.\d+)?/g)].map(m=>+m[0]);let n=0;
+ return poses[i].replace(/-?\d+(?:\.\d+)?/g,v=>Math.round((+v*(1-t)+values[n++]*t)*10)/10);
+}
+function at(poses,a){const i=a<=45?0:1,t=a<=45?a/45:(a-45)/45;return poses[i].map((v,j)=>v+(poses[i+1][j]-v)*t);}
+const ink="#25202c",metal="#ba9565",petal="#f9e7d7",stone="#a97e9f";
+const shape=(d,fill="none",width=1.2,stroke=ink,opacity=1)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" opacity="'+opacity+'" stroke-linejoin="round" stroke-linecap="round"/>';
+const g=(t,body)=>'<g transform="'+t+'">'+body+'</g>';
+const drop=(x,y,h,w=4)=>g('translate('+x+' '+y+')',shape('M0 0 Q-'+w+' '+h*.7+' 0 '+h+' Q'+w+' '+h*.7+' 0 0Z',stone,.9,metal));
+function blossom(x,y,k){
+ const p='M0 1 C-6 -1 -9 -9 -5 -13 C-1 -14 4 -9 2 -3 Q2 -1 0 1Z';
+ return g('translate('+x+' '+y+') scale('+k+')',Array.from({length:7},(_,i)=>g('rotate('+i*360/7+')',shape(p,petal,.9,metal)+shape('M0 -2 Q-1 -6 -4 -9','none',.55,stone))).join("")+'<circle r="3.5" fill="'+metal+'" stroke="'+ink+'" stroke-width=".7"/>');
+}
+C.manhuaNoble=(s,id)=>{
+ if(s.hairStyle!=="manhuaNoble"||!id.startsWith("hair-"))return null;
+ if(id!=="hair-back"&&id!=="hair-front")return "";
+ const a=Math.min(90,Math.abs(s.headYaw||0)),hair=s.hairColor,d=k=>blend(locks[k],a),shade=v=>C.shade(hair,v);
+ const [bx,by,rx,ry]=at([[204,61,83,47],[124,68,73,58],[89,86,60,59]],a);
+ const grad=(id,stops)=>'<linearGradient id="'+id+'" x2="100%" y2="70%">'+stops.map(([offset,c])=>'<stop offset="'+offset+'%" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+ let body;
+ if(id==="hair-back"){
+   body='<defs>'+grad('noble-fall',[[0,shade(-.49)],[32,shade(.18)],[58,shade(-.3)],[82,shade(.22)],[100,shade(-.46)]])+'</defs>'+shape(d("fall"),'url(#noble-fall)',2.05)+shape(d("threads"),"none",1.03,shade(-.56),.66);
+   body+=g('translate('+bx+' '+by+') scale('+rx/75+' '+ry/55+')',shape('M-72 19 C-88 -11 -65 -50 -31 -51 C-15 -63 13 -62 28 -54 C61 -59 86 -21 74 12 C72 40 42 57 1 56 C-40 51 -67 47 -72 19Z',shade(-.11),2.25)
+      +shape('M-65 17 C-54 -20 -39 -41 -20 -52 M-55 29 C-51 -13 -17 -25 -13 -52 M-36 42 C-39 2 -2 -12 -4 -54 M-10 47 C-13 3 23 -10 14 -56 M27 45 C21 11 46 -18 31 -52 M46 34 C47 2 64 -7 49 -42','none',1.4,shade(.34)));
+ }else{
+   body='<defs>'+grad('noble-fringe',[[0,shade(-.5)],[28,shade(.53)],[55,shade(.26)],[80,hair],[100,shade(-.35)]])+'</defs>'
+     +shape(d("cap"),shade(-.17),1.85)+shape(d("far"),'url(#noble-fringe)',1.55)+shape(d("near"),'url(#noble-fringe)',1.85)
+     +shape(d("ribbon"),shade(.55),0,"none",.31)
+     +shape(blend(["M185 57 C148 68 124 122 109 151 C101 165 92 170 85 172 M196 62 C173 80 163 114 149 140 C136 163 120 181 106 182 M217 60 C270 75 277 138 300 164 C309 173 320 178 325 173","M229 52 C183 62 152 105 124 139 C102 163 84 169 69 168 M244 62 C202 103 177 153 144 177 C128 189 113 200 102 197 M258 58 C286 68 306 107 315 140 C319 151 326 166 337 171","M261 71 C212 58 179 95 146 131 C119 156 89 169 60 157 M278 89 C230 117 199 159 162 184 C136 204 114 207 92 201 M290 86 C307 98 318 120 316 143 C315 155 311 169 308 181"],a),"none",.85,shade(-.63),.87);
+   const [tx,ty,tw]=at([[204,28,91],[237,29,70],[277,53,43]],a);
+   body+=g('translate('+tx+' '+ty+') scale('+tw/91+' 1)',
+     shape('M-88 23 Q0 -14 88 23 Q0 -7 -88 28Z',petal,1.1,metal)
+     +shape('M-18 4 Q-26 -8 -18 -14 Q-6 -10 -11 -1 Q-16 -16 0 -27 Q17 -16 11 -1 Q6 -12 18 -14 Q26 -8 18 4 M-84 22 Q-89 10 -79 13 L-74 18 Q-70 2 -62 7 L-58 13 Q-53 -3 -42 3 L-39 8 M84 22 Q89 10 79 13 L74 18 Q70 2 62 7 L58 13 Q53 -3 42 3 L39 8',petal,1.22,metal)+drop(0,-21,21,7));
+   const [jx,jy,ex,ey]=at([[204,70,99,221],[251,68,130,226],[289,96,170,235]],a);
+   body+=shape('M'+jx+' '+(jy-7)+' v13',"none",1.1,metal)+drop(jx,jy+5,21,6)
+     +shape('M'+ex+' '+ey+' q-4 12 -6 30',"none",.92,metal)+drop(ex-6,ey+30,26,5);
+   const [fx,fy,k]=at([[105,165,.64],[103,179,.95],[126,196,1]],a);
+   body+=g('translate('+fx+' '+fy+') scale('+k+')',shape('M2 6 Q-15 16 -24 38 M-5 9 Q-28 23 -35 38 M2 5 Q-17 3 -29 -13 Q-19 -16 -9 -4 M-1 -1 Q-16 -12 -13 -22 Q-7 -22 0 -8',"none",1.3,metal)
+     +drop(-24,38,24,5)+drop(-35,38,16,4)+blossom(-16,-8,.66)+blossom(0,0,1)+blossom(11,8,.51));
+   if(a<90){const [fx,fy,k]=at([[303,169,.68],[322,169,.35],[316,168,0]],a);body+=g('translate(0 0)', '<g opacity="'+(1-a/90)+'">'+blossom(fx,fy,k)+'</g>');}
+ }
+ if(s.headYaw<0)body=g("translate(408 0) scale(-1 1)",body);
+ if(s.headTilt)body=g("rotate("+s.headTilt+" 204 350)",body);
+ return body;
+};
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/components/manhua-preset.js */
+(function(C){
+"use strict";
+// These are opt-in presets. A portrait shares the same SVG layers, validation,
+// color controls and vector-editing mechanism as the original character.
+const shared={
+ faceStyle:"manhua",eyeStyle:"almond",noseStyle:"delicate",earStyle:"original",
+ browStyle:"soft",mouthStyle:"soft",expression:"neutral",eyesClosed:false,gaze:"center",viseme:"rest",
+ bodyStyle:"original",neckStyle:"original",clothing:"none",hairMotion:false
+};
+C.manhuaPresets=Object.freeze({
+ "manhua-bob":Object.freeze({...shared,hairStyle:"manhuaBob",hairColor:"#9b8c80",eyeColor:"#635455",skinColor:"#f4e7e1"}),
+ "manhua-noble":Object.freeze({...shared,hairStyle:"manhuaNoble",hairColor:"#8c8296",eyeColor:"#605262",skinColor:"#f5e7e3"})
+});
+const old=C.variant,oldMouth=C.mouthFrame;
+C.variant=(id,s,renderer)=>{
+ const hair=s.hairStyle==="manhuaBob"?C.manhuaBob:s.hairStyle==="manhuaNoble"?C.manhuaNoble:null;
+ if(hair&&id.startsWith("hair-")){
+   const art=hair(s,id);
+   if(art!=null)return art;
+ }
+ if(s.faceStyle==="manhua"){
+   const art=C.manhuaFace(s,id);
+   if(art!=null)return art;
+ }
+ return old(id,s,renderer);
+};
+C.mouthFrame=(s,frame,active=true)=>s.faceStyle==="manhua"&&C.manhuaMouthFrame
+   ?C.manhuaMouthFrame(s,frame,active):oldMouth(s,frame,active);
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
 /* src/speech.js */
 (function(C){
 "use strict";
@@ -2787,7 +3128,7 @@ C.bindSpeech=function(engine,$){
     short: '<path d="M20 4C9 4 5 13 8 24l-2 5q5 0 9-4h10q5 5 9 4l-3-7C34 11 28 4 20 4Z"/><path d="M9 19q8-4 12-12 3 7 10 11M14 26q6 5 12 0"/>',
     ponytail: '<path d="M28 9q9-6 9 5-1 8 2 15-7-2-9-11"/><path d="M20 4C9 4 5 13 9 24l4 3 2-6h11l4 6q5-7 2-15C30 7 25 4 20 4Z"/><path d="M10 19q7-4 11-12 3 7 10 11M14 25q6 5 12 0"/>'
   };
-  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", himeLayers:"Hime em degraus", tideLob:"Ondas ao ombro", bald:"Sem cabelo" };
+  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", himeLayers:"Hime em degraus", tideLob:"Ondas ao ombro", manhuaBob:"Chanel manhua", manhuaNoble:"Princesa manhua", bald:"Sem cabelo" };
   const expressionLabels = { sad: "Triste", happy: "Feliz", angry: "Brava", neutral:"Neutra", surprised:"Surpresa", shy:"Tímida", fear:"Medo", crying:"Chorando" };
   const palettes = {
     hairColor: { label: "Cabelo", colors: ["#414b85", "#292833", "#724b3b", "#aeb3bf", "#151723", "#a34b48"] },
@@ -2800,7 +3141,11 @@ C.bindSpeech=function(engine,$){
   function choice(key, value, label, picture = "") {
     return '<label class="choice"><input type="radio" name="' + key + '" value="' + value + '"><span>' + picture + label + '</span></label>';
   }
-  $("hair-options").innerHTML = Object.keys(hairLabels).map(k => choice("hairStyle", k, hairLabels[k], C.renderSVG({hairStyle:k,expression:"neutral",hairColor:"#414b85"}, "thumb-"+k.toLowerCase()+"-"))).join("");
+  $("hair-options").innerHTML = Object.keys(hairLabels).map(k => {
+    const model = Object.values(C.manhuaPresets).find(p => p.hairStyle === k);
+    return choice("hairStyle", k, hairLabels[k], C.renderSVG(
+      model || {hairStyle:k,expression:"neutral",hairColor:"#414b85"}, "thumb-"+k.toLowerCase()+"-"));
+  }).join("");
   $("expression-options").innerHTML = Object.keys(expressionLabels).map(k => choice("expression", k, expressionLabels[k])).join("");
   $("color-controls").innerHTML = Object.entries(palettes).map(([key, p]) =>
     '<div class="color-row" data-color="' + key + '">' +
@@ -2837,7 +3182,7 @@ C.bindSpeech=function(engine,$){
     }, 150);
   }
   const fields = {
-    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave","Pera","Queixo em V","Curto e largo"],
+    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave","Pera","Queixo em V","Curto e largo","Manhua"],
     eyeStyle:["Olhos","Original","Amendoado","Grande","Estreito","Afiado","Caído (tareme)","Alongado de raposa","Pálpebra pesada","Redondo de íris grande"],
     mouthStyle:["Boca","Original","Fina","Carnuda","Larga","Pequena","Suave","Madura","Arco do cupido","Sorriso com dentes","Sorriso largo","Sorriso lateral","Entreaberta","Caninos","Firme"],
     noseStyle:["Nariz","Original","Pequeno","Reto","Marcante","Arrebitado","Largo","Aquilino","Delicado","Simples (antigo)"],
@@ -2854,6 +3199,7 @@ C.bindSpeech=function(engine,$){
     for(const key of Object.keys(fields)) $("variant-"+key).addEventListener("change",e=>update({[key]:e.target.value}));
     $("male").addEventListener("click",()=>update({bodyStyle:"masculine",neckStyle:"strong",clothing:"shirt",faceStyle:"square",eyeStyle:"sharp",noseStyle:"strong",earStyle:"attached",browStyle:"bushy",mouthStyle:"thin",hairStyle:"undercut",expression:"neutral"}));
     $("female").addEventListener("click",()=>update({bodyStyle:"feminine",neckStyle:"slender",clothing:"dress",faceStyle:"heart",eyeStyle:"wide",noseStyle:"delicate",earStyle:"small",browStyle:"arched",mouthStyle:"full",hairStyle:"wavy",expression:"happy"}));
+    for (const [id,model] of Object.entries(C.manhuaPresets)) $(id).addEventListener("click",()=>update(model));
     $("randomize").addEventListener("click",()=>update(Object.fromEntries(Object.keys(fields).filter(k=>k!=="gaze").concat("hairStyle","expression").map(k=>[k,C.choices[k][Math.floor(Math.random()*C.choices[k].length)]]))));
     if(typeof C.bindSpeech==="function") C.bindSpeech(engine, $);
     $("portrait").addEventListener("pointermove",e=>{
@@ -2884,6 +3230,8 @@ C.bindSpeech=function(engine,$){
       $("head-tilt-value").textContent=s.headTilt+"°";
       for(const [id,angle] of posePresets) $(id).setAttribute("aria-pressed",String(s.headYaw===angle));
     }
+    for(const [id,model] of Object.entries(C.manhuaPresets))
+      $(id)?.setAttribute("aria-pressed",String(s.faceStyle===model.faceStyle&&s.hairStyle===model.hairStyle));
     if($("hair-motion")) $("hair-motion").checked=s.hairMotion;
     if(custom) for(const key of Object.keys(fields)) $("variant-"+key).value=s[key];
     for (const key of ["hairStyle", "expression"]) {

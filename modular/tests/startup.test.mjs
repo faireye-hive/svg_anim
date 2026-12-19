@@ -90,7 +90,7 @@ for (const match of get("dist/index.html").matchAll(/<script>\n\/\* ([^*]+) \*\/
   vm.runInContext(match[2], ctx, {filename: match[1]});
 }
 const controls=radios.get("hairStyle");
-assert.equal(controls.length,21);
+assert.equal(controls.length,23);
 assert.ok(ids.get("portrait").innerHTML.includes("<svg"));
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"long");
 assert.ok(rows.has("accentColor"));
@@ -100,7 +100,7 @@ newHair.checked=true;
 await newHair.emit("change");
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"asymmetricWaves");
 assert.match(ids.get("portrait").innerHTML,/M 278 68/);
-console.log("Inicialização completa, 21 penteados e seleção do novo SVG aprovadas.");
+console.log("Inicialização completa, 23 penteados e seleção do novo SVG aprovadas.");
 
 const yaw=ids.get("head-yaw"),tilt=ids.get("head-tilt");
 yaw.value="45";await yaw.emit("input");
@@ -133,3 +133,14 @@ for(const name of ["himeLayers","tideLob"]){
   assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,name);
 }
 console.log("Novas opções da interface e penteados selecionáveis em perfil aprovados.");
+
+for (const [control, style] of [["manhua-bob","manhuaBob"],["manhua-noble","manhuaNoble"]]) {
+  // Switching the illustration does not flip or reset the user's current pose.
+  yaw.value="-45"; await yaw.emit("input");
+  await ids.get(control).click();
+  const chosen=JSON.parse(ids.get("json-preview").textContent);
+  assert.equal(chosen.faceStyle,"manhua");
+  assert.equal(chosen.hairStyle,style);
+  assert.equal(chosen.headYaw,-45);
+  assert.match(ids.get("portrait").innerHTML,/eye-clip-0/);
+}

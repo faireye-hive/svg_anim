@@ -66,6 +66,14 @@
         </button>
       </div>
       <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section manhua-options" aria-labelledby="manhua-title">
+        <h3 id="manhua-title">Retratos manhua</h3>
+        <p class="status">Desenhados de frente, em três quartos e de perfil. Você pode editar as mechas separadamente.</p>
+        <div class="actions">
+          <button class="button" id="manhua-bob" type="button">Chanel manhua</button>
+          <button class="button" id="manhua-noble" type="button">Princesa manhua</button>
+        </div>
+      </section>
       <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
       <fieldset class="control-section">
         <legend>Penteado</legend>
