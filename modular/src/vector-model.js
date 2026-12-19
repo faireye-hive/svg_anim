@@ -1,6 +1,6 @@
 (function(C){
 "use strict";
-const layers=["hair-back","hair-back-detail","hair-front","hair-front-detail","face","face-detail","eyes","eye-white","eye-detail","eyebrows","brow-detail","nose","nose-detail","mouth","mouth-detail","ears","ear-detail","turned-ear","neck","neck-detail","turned-neck","clothing","expression-effects"];
+const layers=["hair-back","hair-back-detail","hair-front","hair-front-detail","temple-hair","face","face-detail","eyes","eye-white","eye-detail","eyebrows","brow-detail","nose","nose-detail","mouth","mouth-detail","ears","ear-detail","turned-ear","neck","neck-detail","turned-neck","clothing","expression-effects"];
 const parts={
  face:{label:"Rosto",layers:["face","face-detail"],target:"face"},
  eyes:{label:"Olhos",layers:["eyes","eye-white","eye-detail","expression-effects"],target:"eyes"},
@@ -8,13 +8,13 @@ const parts={
  nose:{label:"Nariz",layers:["nose","nose-detail"],target:"nose"},
  mouth:{label:"Boca",layers:["mouth","mouth-detail"],target:"mouth"},
  ears:{label:"Orelhas",layers:["ears","ear-detail","turned-ear"],target:"turned-ear"},
- hair:{label:"Cabelo",layers:["hair-back","hair-back-detail","hair-front","hair-front-detail"],target:"hair-front"},
+ hair:{label:"Cabelo",layers:["hair-back","hair-back-detail","hair-front","hair-front-detail","temple-hair"],target:"hair-front"},
  neck:{label:"Pescoço",layers:["neck-detail","turned-neck","neck"],target:"turned-neck"},
  body:{label:"Ombros e tronco",layers:["neck"],target:"neck"},
  clothes:{label:"Roupas",layers:["clothing"],target:"clothing"}
 };
 const groups={
- "hair-back":["hairStyle"],"hair-back-detail":["hairStyle"],"hair-front":["hairStyle"],"hair-front-detail":["hairStyle"],
+ "hair-back":["hairStyle"],"hair-back-detail":["hairStyle"],"hair-front":["hairStyle"],"hair-front-detail":["hairStyle"],"temple-hair":["hairStyle","faceStyle"],
  face:["faceStyle","noseStyle","mouthStyle"],"face-detail":["faceStyle"],
  eyes:["eyeStyle","expression","eyesClosed","gaze","faceStyle"],"eye-white":["eyeStyle","eyesClosed"],"eye-detail":["eyeStyle","eyesClosed"],
  eyebrows:["browStyle","expression","faceStyle"],"brow-detail":["browStyle","expression"],

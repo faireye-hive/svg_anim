@@ -14,7 +14,7 @@ Em **Giro do rosto**, arraste de −90° a +90° ou use os atalhos de frente, tr
 
 No topo do estúdio, abra **Editor de desenho** para editar curvas e pontos por parte do personagem. É possível carregar e ajustar uma imagem de referência, desenhar novas linhas e desfazer alterações. Em **Referências de perfil**, escolha o SVG lateral fornecido ou as vistas de 60° e 90°.
 
-O giro ajusta o volume da nuca, a mandíbula e a posição das feições ao longo do movimento. O olho mais distante é ocultado aos poucos. A vista em perfil mantém como base o contorno da referência fornecida; o lado oposto é espelhado. A técnica é inteiramente vetorial em 2D.
+O giro ajusta o volume da nuca, a mandíbula e a posição das feições ao longo do movimento. O olho mais distante é ocultado aos poucos. O perfil de 90° termina no contorno que aparecia a 60° na versão anterior, sem passar desse ponto. O lado oposto é espelhado. A técnica é inteiramente vetorial em 2D.
 
 ## Código modular
 

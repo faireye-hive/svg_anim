@@ -84,7 +84,7 @@
       const rendered = C.variant ? C.variant(id, s, part.renderer) : part.renderer(s);
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
       const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))"/g, (_, name) => 'id="'+prefix+name+'"');
-      if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
+      if(["clothing","turned-neck","turned-ear","temple-hair"].includes(id)&&!body)return "";
       return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
     }).filter(Boolean).join("\n");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}" width="${bounds.w}" height="${bounds.h}" role="img" aria-label="Retrato vetorial de personagem">
