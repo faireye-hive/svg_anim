@@ -10,6 +10,10 @@ Abra [index.html](index.html) no navegador. A versão autossuficiente funciona s
 
 Em **Giro do rosto**, arraste de −90° a +90° ou use os atalhos de frente, três-quartos e perfil. O controle **Inclinação** é separado. Em **Personalização**, combine formato do rosto, olhos e cabelo; a pose é preservada quando você troca uma peça.
 
+## Retratos manhua
+
+Em **Retratos manhua**, os atalhos **Chanel manhua** e **Princesa manhua** aplicam um rosto novo e um penteado inspirado nas fichas do projeto, sem mudar o ângulo atual. Você pode trocar as cores e editar as mechas no **Editor de desenho**. Os retratos continuam sendo SVG puro e cobrem de −90° a 90°, sem vista de costas nem inclinação vertical.
+
 ## Editor de desenho
 
 No topo do estúdio, abra **Editor de desenho** para editar curvas e pontos por parte do personagem. É possível carregar e ajustar uma imagem de referência, desenhar novas linhas e desfazer alterações. Em **Referências de perfil**, escolha o SVG lateral fornecido ou as vistas de 60° e 90°.

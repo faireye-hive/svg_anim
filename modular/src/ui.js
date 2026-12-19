@@ -7,7 +7,7 @@
     short: '<path d="M20 4C9 4 5 13 8 24l-2 5q5 0 9-4h10q5 5 9 4l-3-7C34 11 28 4 20 4Z"/><path d="M9 19q8-4 12-12 3 7 10 11M14 26q6 5 12 0"/>',
     ponytail: '<path d="M28 9q9-6 9 5-1 8 2 15-7-2-9-11"/><path d="M20 4C9 4 5 13 9 24l4 3 2-6h11l4 6q5-7 2-15C30 7 25 4 20 4Z"/><path d="M10 19q7-4 11-12 3 7 10 11M14 25q6 5 12 0"/>'
   };
-  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", himeLayers:"Hime em degraus", tideLob:"Ondas ao ombro", bald:"Sem cabelo" };
+  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", himeLayers:"Hime em degraus", tideLob:"Ondas ao ombro", manhuaBob:"Chanel manhua", manhuaNoble:"Princesa manhua", bald:"Sem cabelo" };
   const expressionLabels = { sad: "Triste", happy: "Feliz", angry: "Brava", neutral:"Neutra", surprised:"Surpresa", shy:"Tímida", fear:"Medo", crying:"Chorando" };
   const palettes = {
     hairColor: { label: "Cabelo", colors: ["#414b85", "#292833", "#724b3b", "#aeb3bf", "#151723", "#a34b48"] },
@@ -20,7 +20,11 @@
   function choice(key, value, label, picture = "") {
     return '<label class="choice"><input type="radio" name="' + key + '" value="' + value + '"><span>' + picture + label + '</span></label>';
   }
-  $("hair-options").innerHTML = Object.keys(hairLabels).map(k => choice("hairStyle", k, hairLabels[k], C.renderSVG({hairStyle:k,expression:"neutral",hairColor:"#414b85"}, "thumb-"+k.toLowerCase()+"-"))).join("");
+  $("hair-options").innerHTML = Object.keys(hairLabels).map(k => {
+    const model = Object.values(C.manhuaPresets).find(p => p.hairStyle === k);
+    return choice("hairStyle", k, hairLabels[k], C.renderSVG(
+      model || {hairStyle:k,expression:"neutral",hairColor:"#414b85"}, "thumb-"+k.toLowerCase()+"-"));
+  }).join("");
   $("expression-options").innerHTML = Object.keys(expressionLabels).map(k => choice("expression", k, expressionLabels[k])).join("");
   $("color-controls").innerHTML = Object.entries(palettes).map(([key, p]) =>
     '<div class="color-row" data-color="' + key + '">' +
@@ -57,7 +61,7 @@
     }, 150);
   }
   const fields = {
-    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave","Pera","Queixo em V","Curto e largo"],
+    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave","Pera","Queixo em V","Curto e largo","Manhua"],
     eyeStyle:["Olhos","Original","Amendoado","Grande","Estreito","Afiado","Caído (tareme)","Alongado de raposa","Pálpebra pesada","Redondo de íris grande"],
     mouthStyle:["Boca","Original","Fina","Carnuda","Larga","Pequena","Suave","Madura","Arco do cupido","Sorriso com dentes","Sorriso largo","Sorriso lateral","Entreaberta","Caninos","Firme"],
     noseStyle:["Nariz","Original","Pequeno","Reto","Marcante","Arrebitado","Largo","Aquilino","Delicado","Simples (antigo)"],
@@ -74,6 +78,7 @@
     for(const key of Object.keys(fields)) $("variant-"+key).addEventListener("change",e=>update({[key]:e.target.value}));
     $("male").addEventListener("click",()=>update({bodyStyle:"masculine",neckStyle:"strong",clothing:"shirt",faceStyle:"square",eyeStyle:"sharp",noseStyle:"strong",earStyle:"attached",browStyle:"bushy",mouthStyle:"thin",hairStyle:"undercut",expression:"neutral"}));
     $("female").addEventListener("click",()=>update({bodyStyle:"feminine",neckStyle:"slender",clothing:"dress",faceStyle:"heart",eyeStyle:"wide",noseStyle:"delicate",earStyle:"small",browStyle:"arched",mouthStyle:"full",hairStyle:"wavy",expression:"happy"}));
+    for (const [id,model] of Object.entries(C.manhuaPresets)) $(id).addEventListener("click",()=>update(model));
     $("randomize").addEventListener("click",()=>update(Object.fromEntries(Object.keys(fields).filter(k=>k!=="gaze").concat("hairStyle","expression").map(k=>[k,C.choices[k][Math.floor(Math.random()*C.choices[k].length)]]))));
     if(typeof C.bindSpeech==="function") C.bindSpeech(engine, $);
     $("portrait").addEventListener("pointermove",e=>{
@@ -104,6 +109,8 @@
       $("head-tilt-value").textContent=s.headTilt+"°";
       for(const [id,angle] of posePresets) $(id).setAttribute("aria-pressed",String(s.headYaw===angle));
     }
+    for(const [id,model] of Object.entries(C.manhuaPresets))
+      $(id)?.setAttribute("aria-pressed",String(s.faceStyle===model.faceStyle&&s.hairStyle===model.hairStyle));
     if($("hair-motion")) $("hair-motion").checked=s.hairMotion;
     if(custom) for(const key of Object.keys(fields)) $("variant-"+key).value=s[key];
     for (const key of ["hairStyle", "expression"]) {

@@ -46,10 +46,14 @@ O build recria `index.html` e `dist/index.html` sem instalar pacotes. A opção 
 
 ## Biblioteca de cabelos
 
-21 opções incluindo Hime em degraus, Ondas ao ombro e Sem cabelo, com silhuetas independentes, mechas vetoriais, gradientes e detalhes. Ative o movimento suave no editor para animar as mechas soltas, rabo de cavalo, maria-chiquinha e trança. Penteados curtos ou presos próximos à cabeça têm estrutura estática. O estado hairMotion é salvo no JSON e o SVG exportado contém a animação quando ativada.
+23 opções incluindo Hime em degraus, Ondas ao ombro e Sem cabelo, com silhuetas independentes, mechas vetoriais, gradientes e detalhes. Ative o movimento suave no editor para animar as mechas soltas, rabo de cavalo, maria-chiquinha e trança. Penteados curtos ou presos próximos à cabeça têm estrutura estática. O estado hairMotion é salvo no JSON e o SVG exportado contém a animação quando ativada.
 
 ## Anatomia facial
-O módulo anatomy.js contém 12 formatos de rosto, 9 narizes, 7 estilos de orelha e 9 estilos de sobrancelha incluindo os originais. Há 9 formatos de olhos, entre eles tareme, alongado de raposa, pálpebra pesada e redondo de íris grande. Cada novo rosto possui pescoço e posições faciais compatíveis.
+O módulo anatomy.js contém 13 formatos de rosto, 9 narizes, 7 estilos de orelha e 9 estilos de sobrancelha incluindo os originais. Há 9 formatos de olhos, entre eles tareme, alongado de raposa, pálpebra pesada e redondo de íris grande. Cada novo rosto possui pescoço e posições faciais compatíveis.
+
+### Estudos manhua
+
+Os módulos `manhua-face.js`, `hair/manhua-bob.js` e `hair/manhua-noble.js` desenham curvas compatíveis em poses-chave; as poses intermediárias interpolam pontos, não achatam o desenho de frente. O rosto tem cinco poses-chave. A franja do Chanel mantém o lado de repartição quando atravessa o zero. A Princesa tem mechas laterais, coque, tiara e flores vetoriais. As fichas visuais serviram de referência, mas nenhuma imagem de referência é embutida na exportação.
 
 ## Bocas e fala
 

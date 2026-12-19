@@ -55,7 +55,7 @@ function faceBox(yaw,faceStyle){
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  return {l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)};
 }
-for(const style of C.choices.faceStyle){
+for(const style of C.choices.faceStyle.filter(style=>style!=="manhua")){
  const front=faceBox(0,style);
  let prev;
  for(const a of [1,15,30,45,55,59,60,61,65,75,82,85,89,90]){
