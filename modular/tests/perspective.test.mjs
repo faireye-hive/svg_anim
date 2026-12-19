@@ -36,10 +36,69 @@ for(const faceStyle of C.choices.faceStyle)
    count++;
   }
 assert.ok(C.renderSVG({headYaw:90}).includes(C.userProfileData.faceRibbon),"perfil usa o traçado fornecido");
-assert.ok(C.renderSVG({headYaw:60}).includes(C.userProfileData.eyeRim),"vista de 60° usa o olho do traçado");
+// Sample the actual rendered face contour, including nested transforms used
+// for the original pen outline in profile. A CSS zoom or a hair-only fix
+// must not let a shrunken skull pass this regression.
+function faceBox(yaw,faceStyle){
+ const svg=C.renderSVG({headYaw:yaw,faceStyle,hairStyle:"bald"});
+ const layer=svg.split('data-component="face">')[1],d=layer.match(/<path d="([^"]+)"/);
+ assert.ok(d);
+ const ops=[...layer.slice(0,d.index).matchAll(/(scale|translate)\(([^)]+)\)/g)]
+   .map(([,op,n])=>[op,n.trim().split(/[ ,]+/).map(Number)]).reverse();
+ const pts=[];
+ for(const seg of C.vectorGeometry.segments(C.vectorGeometry.parse(d[1])))
+   for(let j=0;j<=8;j++){
+    let {x,y}=C.vectorGeometry.pointAt(seg,j/8);
+    for(const [op,[a,b]] of ops){if(op==="scale"){x*=a;y*=b??a;}else{x+=a;y+=b??0;}}
+    pts.push([x,y]);
+   }
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ return {l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)};
+}
+for(const style of C.choices.faceStyle){
+ const front=faceBox(0,style);
+ let prev;
+ for(const a of [1,15,30,45,55,59,60,61,65,75,82,85,89,90]){
+   const b=faceBox(a,style),left=faceBox(-a,style);
+   assert.ok((b.b-b.t)/(front.b-front.t)>.94,"head lost height: "+style+" at "+a);
+   assert.ok((b.r-b.l)/(front.r-front.l)>.91,"skull collapsed: "+style+" at "+a);
+   assert.ok(Math.abs(left.l+b.r-408)<.05&&Math.abs(left.r+b.l-408)<.05,"yaw symmetry");
+   if(prev&&a-prev.a===1) for(const k of ["l","r","t","b"])
+     assert.ok(Math.abs(b[k]-prev.b[k])<5,"silhouette popped at "+a+"°");
+   prev={a,b};
+ }
+}
+for(const yaw of [45,55,59,60,61,65,75,90]){
+ const svg=C.renderSVG({headYaw:yaw,hairStyle:"bald",expression:"neutral"});
+ const eyes=svg.split('data-component="eyes">')[1].split('data-component="')[0];
+ assert.equal((eyes.match(/fill="url\(#character-irisGrad\)"/g)||[]).length,yaw<55?2:1,"one iris per visible eye");
+ assert.doesNotMatch(eyes,/side-eye-clip/,"no duplicate overlaid side eye");
+ if(yaw>=55)assert.doesNotMatch(eyes,/eye-clip-1/,"far eye occluded");
+}
+
 assert.notEqual(C.renderSVG({headYaw:90,eyesClosed:true}),C.renderSVG({headYaw:90,eyesClosed:false}));
 assert.match(C.renderSVG({headYaw:90,viseme:"a"}),/#514148/);
 assert.doesNotMatch(C.renderSVG({headYaw:0}),/side-eye-clip/);
 assert.match(C.renderSVG({headYaw:-90}),/translate\(408 0\) scale\(-1 1\)/);
 assert.match(C.renderSVG({headTilt:10}),/rotate\(10 204 352\)/);
 console.log(count+" combinações de perspectiva, expressões, penteados e feições aprovadas.");
+// The designer cuts use homologous curves throughout yaw, not a generic profile
+// after a threshold. Their optional motion animates a loose lock, never the skull.
+for(const hairStyle of ["himeLayers", "tideLob"]){
+ const s=C.validate({hairStyle}), render=t=>C.atelierHair(s,t,"hair-front");
+ const paths=t=>Array.from(render(t).matchAll(/<path d="([^"]+)"/g),m=>m[1]);
+ const coordinates=d=>d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+ const front=paths(0),side=paths(1);
+ assert.notDeepEqual(front,side);
+ const mid=paths(.5);
+ for(let i=0;i<mid.length;i++){
+  const a=coordinates(front[i]),b=coordinates(side[i]),m=coordinates(mid[i]);
+  assert.equal(a.length,b.length);
+  assert.ok(m.every((v,j)=>Math.abs(v-(a[j]+b[j])/2)<=.051),"continuous lock geometry");
+ }
+ for(const yaw of [-90,0,90]){
+   const config={hairStyle,headYaw:yaw};
+   assert.match(C.renderSVG({...config,hairMotion:true}),/<animateTransform/);
+   assert.doesNotMatch(C.renderSVG(config),/<animateTransform/);
+ }
+}

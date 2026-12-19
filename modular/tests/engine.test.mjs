@@ -63,3 +63,23 @@ test("instâncias usam identificadores independentes", () => {
   const a = new C.CharacterEngine({}), b = new C.CharacterEngine({});
   assert.notEqual(a.prefix, b.prefix);
 });
+
+test("os novos contornos preservam identidade, olhar e piscada em todo o giro", () => {
+  const styles=["droop","fox","hooded","roundIris"];
+  for(const headYaw of [-90,-60,-45,0,45,60,90]){
+    const render=(eyeStyle,extra={})=>C.variant("eyes",C.validate({eyeStyle,headYaw,expression:"neutral",...extra}),()=>"");
+    const all=styles.map(style=>render(style));
+    assert.equal(new Set(all).size,styles.length,"quatro desenhos diferentes a "+headYaw+"°");
+    for(const [i,style] of styles.entries()){
+      assert.match(all[i],/clipPath/);
+      assert.doesNotMatch(all[i],/NaN|undefined|Infinity/);
+      assert.notEqual(all[i],render(style,{gaze:"up"}));
+      assert.notEqual(all[i],render(style,{expression:"angry"}));
+      assert.doesNotMatch(render(style,{eyesClosed:true}),/clipPath|irisGrad/);
+    }
+  }
+  const heads=["pear","tapered","compact"].map(faceStyle=>
+    C.variant("face",C.validate({faceStyle}),()=>""));
+  assert.ok(heads.every(x=>x.includes("<path")));
+  assert.equal(new Set(heads).size,3);
+});

@@ -90,7 +90,7 @@ for (const match of get("dist/index.html").matchAll(/<script>\n\/\* ([^*]+) \*\/
   vm.runInContext(match[2], ctx, {filename: match[1]});
 }
 const controls=radios.get("hairStyle");
-assert.equal(controls.length,19);
+assert.equal(controls.length,21);
 assert.ok(ids.get("portrait").innerHTML.includes("<svg"));
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"long");
 assert.ok(rows.has("accentColor"));
@@ -100,7 +100,7 @@ newHair.checked=true;
 await newHair.emit("change");
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"asymmetricWaves");
 assert.match(ids.get("portrait").innerHTML,/M 278 68/);
-console.log("Inicialização completa, 19 penteados e seleção do novo SVG aprovadas.");
+console.log("Inicialização completa, 21 penteados e seleção do novo SVG aprovadas.");
 
 const yaw=ids.get("head-yaw"),tilt=ids.get("head-tilt");
 yaw.value="45";await yaw.emit("input");
@@ -116,3 +116,20 @@ assert.equal(JSON.parse(ids.get("json-preview").textContent).headYaw,0);
 assert.equal(JSON.parse(ids.get("json-preview").textContent).headTilt,0);
 assert.match(ids.get("portrait").innerHTML,/M 278 68/);
 console.log("Controles de giro, perfil, inclinação e centralização aprovados.");
+
+// Novas opções devem estar selecionáveis na interface, não só no motor SVG.
+const customHTML=ids.get("custom-controls").innerHTML;
+for(const name of ["pear","tapered","compact","droop","fox","hooded","roundIris"]){
+  assert.ok(customHTML.includes('value="'+name+'"'),name);
+}
+for(const name of ["himeLayers","tideLob"]){
+  const hair=controls.find(el=>el.value===name);
+  assert.ok(hair,name);
+  hair.checked=true;
+  await hair.emit("change");
+  assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,name);
+  await ids.get("pose-right-profile").click();
+  assert.equal(JSON.parse(ids.get("json-preview").textContent).headYaw,90);
+  assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,name);
+}
+console.log("Novas opções da interface e penteados selecionáveis em perfil aprovados.");

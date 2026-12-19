@@ -7,7 +7,7 @@
     short: '<path d="M20 4C9 4 5 13 8 24l-2 5q5 0 9-4h10q5 5 9 4l-3-7C34 11 28 4 20 4Z"/><path d="M9 19q8-4 12-12 3 7 10 11M14 26q6 5 12 0"/>',
     ponytail: '<path d="M28 9q9-6 9 5-1 8 2 15-7-2-9-11"/><path d="M20 4C9 4 5 13 9 24l4 3 2-6h11l4 6q5-7 2-15C30 7 25 4 20 4Z"/><path d="M10 19q7-4 11-12 3 7 10 11M14 25q6 5 12 0"/>'
   };
-  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", bald:"Sem cabelo" };
+  const hairLabels = { long: "Longo", short: "Curto", ponytail: "Rabo de cavalo", spiky:"Espetado", bob:"Chanel", swept:"Lateral", wavy:"Ondulado", undercut:"Undercut", bangs:"Franja longa", slick:"Penteado para trás", curtains:"Cortina", bun:"Coque", pigtails:"Maria-chiquinha", curls:"Cacheado", crop:"Curto texturizado", braid:"Trança lateral", mullet:"Mullet", asymmetricWaves:"Franja diagonal com cachos", himeLayers:"Hime em degraus", tideLob:"Ondas ao ombro", bald:"Sem cabelo" };
   const expressionLabels = { sad: "Triste", happy: "Feliz", angry: "Brava", neutral:"Neutra", surprised:"Surpresa", shy:"Tímida", fear:"Medo", crying:"Chorando" };
   const palettes = {
     hairColor: { label: "Cabelo", colors: ["#414b85", "#292833", "#724b3b", "#aeb3bf", "#151723", "#a34b48"] },
@@ -57,8 +57,8 @@
     }, 150);
   }
   const fields = {
-    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave"],
-    eyeStyle:["Olhos","Original","Amendoado","Grande","Estreito","Afiado"],
+    faceStyle:["Rosto","Original","Oval","Angular","Redondo","Coração","Quadrado","Diamante","Alongado","Suave","Pera","Queixo em V","Curto e largo"],
+    eyeStyle:["Olhos","Original","Amendoado","Grande","Estreito","Afiado","Caído (tareme)","Alongado de raposa","Pálpebra pesada","Redondo de íris grande"],
     mouthStyle:["Boca","Original","Fina","Carnuda","Larga","Pequena","Suave","Madura","Arco do cupido","Sorriso com dentes","Sorriso largo","Sorriso lateral","Entreaberta","Caninos","Firme"],
     noseStyle:["Nariz","Original","Pequeno","Reto","Marcante","Arrebitado","Largo","Aquilino","Delicado","Simples (antigo)"],
     earStyle:["Orelhas","Original","Pequena","Pontuda","Arredondada","Lóbulo aderente","Proeminente","Alongada"],

@@ -20,39 +20,54 @@ const front=[
  [182,340,149,320,124,291],[107,273,98,242,91,215],
  [83,183,77,139,80,105],[91,49,139,22,204,22]
 ];
-// The 60° and 90° outlines were traced over the supplied head sheet in the
-// drawing editor. Coordinates are mirrored into the renderer's right-facing pose.
+// The traced drawing is in a different coordinate system. Register its crown
+// and chin to the frontal model once. Yaw changes depth, not head height.
 const sixty=C.userProfileData.sixty;
-const profile=[
- [184.9,22.9],[252.9,22.9,304.9,91.9,304.9,141.9],
- [304.9,191.9,289.9,205.9,293.9,217.9],[297.9,229.9,308.9,247.9,308.9,247.9],
- [308.9,247.9,297.9,253.9,295.9,264.9],[293.9,275.9,293.9,287.9,293.9,287.9],
- [291,290.5,288.5,293,284.9,295.9],[286,299,288.9,301.9,288.9,303.9],
- [288.9,303.9,276.9,338.9,264.9,340.9],[252.9,342.9,222.9,327.9,222.9,327.9],
- [200.9,327.9,159,287,127.9,268.9],[119.9,255.9,59.9,195.9,59.9,143.9],
- [59.9,91.9,116.9,22.9,184.9,22.9]
-];
+const widths={oval:.98,angular:1.025,round:1.035,heart:.97,square:1.045,diamond:.98,long:.98,soft:1.015};
+function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+function profileMetrics(s,angle=Math.abs(s.headYaw||0)){
+ const art=C.faceTurnStyles?.[s.faceStyle];
+ const chin=art?.chin??chins[s.faceStyle]??352;
+ const width=art?.skullWidth??widths[s.faceStyle]??1;
+ return {chin,jaw:art?.jaw||0,width,
+  sx:width*(.94+.06*smooth(60,90,angle)),sy:(chin-22)/(335-22)};
+}
 function pose(s){
  const angle=Math.abs(s.headYaw||0),t=angle/90;
- const sign=s.headYaw<0?-1:1;
- return {angle,t,sign,tilt:s.headTilt||0,chin:chins[s.faceStyle]||352,shape:mass[s.faceStyle]||0,face:s.faceStyle,nose:s.noseStyle,mouth:s.mouthStyle};
+ const sign=s.headYaw<0?-1:1,metrics=profileMetrics(s,angle);
+ return {angle,t,sign,tilt:s.headTilt||0,chin:metrics.chin,shape:metrics.jaw||mass[s.faceStyle]||0,metrics,face:s.faceStyle,nose:s.noseStyle,mouth:s.mouthStyle};
 }
-function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+// Canonical right-facing stage coordinates; the profile renderer uses the
+// same registration for face, features, and both endpoints of the neck.
+function projectProfile(x,y,m){
+ return [cx+(392-.64*x-cx)*m.sx,22+(12+.64*y-22)*m.sy];
+}
+C.profileMetrics=profileMetrics;
+C.profilePoint=(s,x,y)=>projectProfile(x,y,profileMetrics(s));
+function poseMix(p){return Math.sin(p.angle*Math.PI/180);}
 function morph(p){
- const target=profile.map(v=>[...v]);
- const jaw=({original:0,oval:-3,angular:6,round:3,heart:-6,square:9,diamond:-3,long:-2,soft:-3})[p.face]||0;
- const nose=({original:0,simple:-6,small:-5,delicate:-3,button:-2,straight:1,strong:5,broad:4,aquiline:6})[p.nose]||0;
- const lip=({full:2,cupid:2.5,parted:2,thin:-1.5,firm:-1})[p.mouth]||0;
- for(const i of [3,4,5])for(let j=0;j<6;j+=2)target[i][j]+=nose*(i===4?1:.45);
- for(const i of [6,7])for(let j=0;j<6;j+=2)target[i][j]+=lip;
- target[8][4]+=jaw*.55;
- target[9][2]+=jaw;target[9][3]+=jaw*.55;target[9][4]+=jaw*.6;target[9][5]+=jaw*.8;
- const a=p.angle<=60?front:sixty,b=p.angle<=60?sixty:target,t=p.angle<=60?p.angle/60:(p.angle-60)/30;
- return a.map((seg,i)=>seg.map((v,j)=>{
-   const n=mix(v,b[i][j],t);
-   return fmt(j%2?n+(p.chin-352)*clamp((n-235)/117,0,1)*(1-.28*p.t):n);
+ const t=poseMix(p),m=p.metrics,nose=({simple:-4,small:-3,delicate:-2,strong:4,broad:3,aquiline:5})[p.nose]||0;
+ return front.map((seg,i)=>seg.map((v,j)=>{
+   const X=seg[j-j%2],Y=seg[j-j%2+1];
+   const tx=sixty[i][j-j%2],ty=sixty[i][j-j%2+1];
+   if(j%2) return fmt(mix(v+(p.chin-352)*smooth(215,352,Y),22+(ty-22)*m.sy,t));
+   const jaw=p.shape*smooth(211,270,Y)*(1-smooth(312,352,Y))*Math.sign(X-cx);
+   const source=cx+(v-cx)*m.width+jaw;
+   const target=cx+(tx-cx)*m.sx/.94+
+    nose*Math.max(0,1-Math.abs(ty-237)/33)*smooth(295,332,tx)
+    -m.jaw*smooth(248,320,ty)*(1-smooth(241,300,tx));
+   return fmt(mix(source,target,t));
  }));
 }
+// The exposed neck must meet the *currently drawn* mandible, not an
+// independently translated profile anchor. Push the fills just behind the
+// outline to avoid a slit without adding an inked diagonal through the neck.
+C.turnedNeckTop=(s,width,frontBackY,frontFrontY)=>{
+ const p=pose(s),g=morph(p),k=smooth(0,55,p.angle);
+ const back=g[10],front=g[9];
+ return {back:[mix(cx-width,back[4]+.4,k),mix(frontBackY,back[5]-2,k)],
+         front:[mix(cx+width,front[4]-.4,k),mix(frontFrontY,front[5]-2,k)]};
+};
 function cubic(seg){return " C"+seg.join(" ");}
 function orientation(markup,p){
  if(!markup)return "";
@@ -78,51 +93,43 @@ function faceDetail(s,p){
  +path("M"+(x+9)+" 251 Q"+(x+15)+" 266 "+(x+26)+" 277","none",1,.22*u);
 }
 function nearEar(s,p){
- const u=Math.sin(p.angle*Math.PI/180),c=Math.cos(p.angle*Math.PI/180);
- const ex=p.angle<=60?mix(91,170,p.angle/60):mix(170,168,(p.angle-60)/30),ey=218-14*u,type=s.earStyle;
+ const u=Math.sin(p.angle*Math.PI/180);
+ const m=p.metrics,ref=projectProfile(334,350,m),t=poseMix(p);
+ const ex=mix(91,ref[0],t),ey=mix(218,ref[1],t),type=s.earStyle;
  const size={original:1,small:.8,pointed:1.08,rounded:1.1,attached:.92,prominent:1.18,elongated:1.15}[type]||1;
+ if(type==="original"&&C.profileEarArt){
+   // A single ear drawing turns from thin silhouette to a full pinna.
+   // The user's trace is left-facing. Scale into the canonical right view.
+   const sx=mix(.32,.64*m.sx,t),sy=mix(.42,.64*m.sy,t);
+   return '<g transform="translate('+fmt(ex)+' '+fmt(ey)+') scale('+fmt(-sx)+' '+fmt(sy)+') translate(-334 -350)">'+C.profileEarArt+'</g>';
+ }
  const outer=type==="pointed"?"M12 -27 Q-3 -35 -33 -48 Q-28 -8 -17 13 Q-4 36 9 32 Q20 25 18 10Z":
  "M12 -27 C0 -40 -17 -35 -23 -22 C-30 -7 -24 14 -14 27 Q-4 39 9 32 Q19 27 18 11 Q9 4 13 -10Z";
- const turn=1+.24*smooth(.3,.67,p.t);
+ const turn=1+.48*smooth(.2,.67,p.t);
  return '<g transform="translate('+fmt(ex)+' '+fmt(ey)+') scale('+fmt(size*turn)+' '+fmt(size*turn*(1+.06*u))+')">'
  +path(outer,s.skinColor,2.3)+paint("M-15 -13 Q-22 2 -10 16 Q-3 20 2 16 Q-7 6 3 -8 Q-7 -17 -15 -13Z",C.shade(s.skinColor,-.24),.5)
  +path("M5 -24 C-9 -33 -19 -20 -18 -7 Q-16 10 -5 18 M5 -12 Q-7 -19 -10 -6 Q-12 3 -2 8 M3 13 Q11 22 3 27","none",1.4)+"</g>";
 }
 function eyeLayout(p,i){
- const a=p.angle*Math.PI/180,u=Math.sin(a),c=Math.cos(a);
- const turn=(front,mid,side)=>p.angle<=60?mix(front,mid,smooth(0,60,p.angle)):mix(mid,side,smooth(60,90,p.angle));
- return i?{x:204+57*c+52*u,y:204-2*u,sx:Math.max(0,c-.22*u),sy:1-.08*u,opacity:1-smooth(40,61,p.angle)}:
- {x:turn(145,272,276),y:204+2*u,sx:turn(1,.78,.62),sy:1-.06*u,opacity:1};
+ const q=poseMix(p),m=p.metrics,ref=projectProfile(181,298,m);
+ // Place the near eye on a cheek orbit; the far eye approaches the nose
+ // without ever crossing the near eye. Hide it only as the bridge occludes it.
+ const rad=p.angle*Math.PI/180;
+ return i?{x:cx+57*Math.cos(rad)+70*Math.sin(rad),y:204+(ref[1]-204-4)*q,
+   sx:Math.max(.1,Math.cos(rad)-.47*Math.sin(rad)),sy:1-.09*q,opacity:1-smooth(47,55,p.angle)}:
+ {x:mix(145,ref[0],q),y:mix(204,ref[1],q),sx:mix(1,.90,q),sy:mix(1,1.05,q),opacity:1};
 }
 function eyeTransform(markup,p,i){
  const e=eyeLayout(p,i),x=i?261:145;
  if(e.opacity<=0||e.sx<=.005)return "";
  return '<g opacity="'+fmt(e.opacity)+'" transform="translate('+fmt(e.x)+' '+fmt(e.y)+') scale('+fmt(e.sx)+' '+fmt(e.sy)+') translate(-'+x+' -204)">'+markup+'</g>';
 }
-function sideEye(s,p){
- const e=eyeLayout(p,0),high=s.eyeStyle==="wide",narrow=["narrow","sharp"].includes(s.eyeStyle);
- const h=high?19:narrow?10:15,edge=s.expression==="angry"?1:-6;
- const d='M-32 3 C-17 '+(-h-5)+' 4 '+(-h-4)+' 23 '+edge+' C13 '+(h-1)+' -10 '+(h+3)+' -32 3Z';
- let out="";
- if(s.eyesClosed){
-   const c=s.expression==="happy"?-9:s.expression==="angry"?3:12;
-   out=path('M-32 3 Q0 '+(c*2)+' 23 1 Q-1 '+(c*2+4)+' -28 8Z',ink,1.4)+path("M-26 6 l-6 6 M-18 9 l-4 5","none",1.1);
- }else{
-   const rx=high?8:narrow?6:7.3,ry=h*.95,dx={left:-3,right:3}[s.gaze]||0,dy={up:-3,down:3}[s.gaze]||0;
-   out='<defs><clipPath id="side-eye-clip"><path d="'+d+'"/></clipPath></defs>'+path(d,"#fff",1.3)
-    +'<g clip-path="url(#side-eye-clip)"><g transform="translate('+(8+dx)+' '+dy+')"><ellipse rx="'+rx+'" ry="'+ry+'" fill="url(#irisGrad)" stroke="'+ink+'" stroke-width="1.4"/><ellipse rx="2.8" ry="'+(ry*.52)+'" fill="'+ink+'"/><ellipse cx="-2.5" cy="-4" rx="2.8" ry="3.6" fill="white"/><circle cx="3" cy="2" r="1.4" fill="white"/></g></g>'
-    +path('M-36 4 C-18 '+(-h-8)+' 4 '+(-h-6)+' 23 '+edge+' C7 '+(-h-1)+' -14 '+(-h+1)+' -28 5 L-25 9Z',ink,1.1)
-    +path('M-22 '+(h*.75)+' Q-2 '+(h+2)+' 16 10 M-25 '+(h*.65)+' l-4 4',"none",1.1);
- }
- out+=path('M-20 '+(-h-10)+' Q1 '+(-h-15)+' 18 '+(-h-7),"none",1.1,.7);
- const width=1.15;
- return '<g transform="translate('+fmt(e.x)+' '+fmt(e.y)+') scale('+fmt(width)+' '+fmt(e.sy)+')">'+out+'</g>';
-}
 function eyes(s,p){
- const t=smooth(.42,.66,p.t);
- return '<g opacity="'+fmt(1-t)+'">'+eyeTransform(C.renderPerspectiveEye(s,0),p,0)+'</g>'
-  +(t>0?'<g opacity="'+fmt(t)+'">'+sideEye(s,p)+'</g>':"")
-  +eyeTransform(C.renderPerspectiveEye(s,1),p,1);
+ // Near and far eyes use the *same* pen style as the frontal rig.
+ // Change the eyelid and iris geometrically; never superpose two pupils.
+ const q=poseMix(p),near=eyeTransform(C.renderPerspectiveEye(s,0,q,p.sign),p,0);
+ const far=eyeLayout(p,1);
+ return near+(far.opacity>0?eyeTransform(C.renderPerspectiveEye(s,1,0,p.sign),p,1):"");
 }
 const browWidths={original:3.7,thin:1.7,thick:6,straight:3.7,arched:3.4,angled:5,soft:2.7,bushy:7,short:3.8};
 function brows(s,p){
@@ -140,8 +147,9 @@ function brows(s,p){
  return result;
 }
 function nose(s,p,orig){
- const u=Math.sin(p.angle*Math.PI/180),x=p.angle<=60?mix(204,336,u/Math.sin(Math.PI/3)):mix(336,344,(p.angle-60)/30),y=mix(266,233,u/Math.sin(Math.PI/3))+(p.chin-352)*.24;
- const t=smooth(.08,.34,p.t),profile=smooth(.69,.95,p.t);
+ const u=Math.sin(p.angle*Math.PI/180),q=poseMix(p),ref=projectProfile(75,348,p.metrics);
+ const x=mix(204,ref[0],q),y=mix(266+(p.chin-352)*.24,ref[1],q);
+ const t=smooth(.08,.34,p.t),profile=smooth(.48,.67,p.t);
  const w=({original:11,small:8,simple:5,straight:10,strong:14,button:10,broad:15,aquiline:12,delicate:7})[s.noseStyle]||10;
  const h=["strong","aquiline"].includes(s.noseStyle)?33:["small","simple"].includes(s.noseStyle)?18:26;
  const root=x-9-13*u;
@@ -150,26 +158,16 @@ function nose(s,p,orig){
  +path('M'+(x-17)+' '+(y+5)+' Q'+(x-12)+' '+(y+1)+' '+(x-8)+' '+(y+5),"none",1.5,.85);
  return '<g opacity="'+fmt(1-t)+'" transform="translate('+fmt(94*u)+' 0)">'+orig+'</g><g opacity="'+fmt(t)+'">'+detail+'</g>';
 }
+function mouthAnchor(p){
+ const q=poseMix(p),[x,y]=projectProfile(108,431,p.metrics);
+ return [mix(204,x,q),mix(304+(p.chin-352)*.5,y,q)];
+}
 function mouthPlacement(markup,p){
- const u=Math.sin(p.angle*Math.PI/180),x=204+112*u/Math.sin(Math.PI/3),y=304-15*u/Math.sin(Math.PI/3)+(p.chin-352)*.65*u;
- return '<g transform="translate('+fmt(x)+' '+fmt(y)+') scale('+fmt(1-.49*u)+' 1) translate(-204 -304)">'+markup+'</g>';
+ const u=Math.sin(p.angle*Math.PI/180),[x,y]=mouthAnchor(p);
+ return '<g transform="translate('+fmt(x-11*u)+' '+fmt(y)+') scale('+fmt(1-.49*u)+' 1) translate(-204 -304)">'+markup+'</g>';
 }
-function profileMouth(s,p,frame){
- const u=Math.sin(p.angle*Math.PI/180),x=204+112*u/Math.sin(Math.PI/3),y=304-15*u/Math.sin(Math.PI/3)+(p.chin-352)*.65*u;
- const wide=["wide","grin","smile","mature"].includes(s.mouthStyle),full=["full","cupid","soft","parted"].includes(s.mouthStyle);
- const happy=s.expression==="happy"||["smile","grin","smirk"].includes(s.mouthStyle);
- const h=frame?frame.open:({rest:happy?5:s.expression==="surprised"?7:0,a:9,e:5,i:3,o:8,u:5,m:0,f:2,l:7,s:3}[s.viseme]||0);
- const w=wide?25:full?20:17,corner=happy?-4:s.expression==="angry"?3:1;
- let d='M'+(x-w)+' '+(y+corner)+' Q'+(x-w*.45)+' '+(y-1)+' '+(x+2)+' '+y;
- if(h>1.2)return path(d+' Q'+(x-w*.32)+' '+(y+h*.8)+' '+(x-w)+' '+(y+corner)+'Z',"#514148",1.4)
-  +paint('M'+(x-w*.78)+' '+(y+corner*.5)+' Q'+(x-w*.32)+' '+y+' '+x+' '+(y+.5)+' Q'+(x-w*.35)+' '+(y+Math.min(h*.3,3))+' '+(x-w*.78)+' '+(y+corner*.5)+'Z',"#fffdf9")
-  +path('M'+(x-w*.5)+' '+(y+h*.8+3)+' Q'+(x-w*.2)+' '+(y+h*.8+4)+' '+(x-2)+' '+(y+h*.8+2),"none",.9,.5);
- return (full?paint('M'+(x-w)+' '+(y+corner)+' Q'+(x-w*.35)+' '+(y-5)+' '+(x+2)+' '+y+' Q'+(x-w*.35)+' '+(y+4)+' '+(x-w)+' '+(y+corner)+'Z',C.shade(s.skinColor,-.2),.45):"")
- +path(d,"none",1.55)+path('M'+(x-w*.5)+' '+(y+5)+' Q'+(x-w*.2)+' '+(y+6)+' '+(x-3)+' '+(y+4),"none",.8,.45);
-}
-function turnedMouth(s,p,markup,frame){
- const t=smooth(.28,.72,p.t);
- return '<g opacity="'+fmt(1-t)+'">'+mouthPlacement(markup,p)+'</g>'+(t>0?'<g opacity="'+fmt(t)+'">'+profileMouth(s,p,frame)+'</g>':"");
+function turnedMouth(s,p,markup){
+ return mouthPlacement(markup,p);
 }
 function effects(s,p){
  const e=eyeLayout(p,0),f=eyeLayout(p,1);
@@ -269,6 +267,8 @@ function profileHair(s,p){
  return out;
 }
 function hair(s,p,id,raw){
+ const custom=C.atelierHair?.(s,p.t,id);
+ if(custom!=null)return custom;
  if(s.hairStyle==="bald")return "";
  // The frontal renderer remains visible for the shallow turns. At stronger
  // angles use side silhouettes, where the rear and near-side locks have
@@ -289,11 +289,9 @@ function hair(s,p,id,raw){
 function legacyNeck(s,p){
  const u=Math.sin(p.angle*Math.PI/180),dy=p.chin-352;
  const width=({original:52,oval:51,angular:62,round:45,heart:48,square:65,diamond:49,long:55,soft:53})[s.faceStyle]||52;
- const k=clamp(p.angle/60,0,1),late=clamp((p.angle-60)/30,0,1);
- const anchor=C.userProfileAnchors({...s,headYaw:Math.max(60,p.angle)});
- const backX=mix(204-width,anchor.back[0],k),backY=mix(p.chin-34,anchor.back[1]+dy*.5,k);
- const frontX=mix(204+width,anchor.front[0],k);
- const frontY=mix(p.chin-38,anchor.front[1]+dy*.55,k);
+ const k=poseMix(p);
+ const anchor=C.turnedNeckTop(s,width,p.chin-34,p.chin-38);
+ const [backX,backY]=anchor.back,[frontX,frontY]=anchor.front;
  const base=395+dy*.5,bl=mix(145,136,k),br=mix(265,235,k);
  const left='M'+fmt(backX)+' '+fmt(backY)+' C'+fmt(backX-5)+' '+fmt(mix(336,292,k))+' '+fmt(bl+12)+' '+fmt(base-17)+' '+fmt(bl)+' '+fmt(base)
    +' Q'+fmt(bl-8)+' 405 65 432 Q30 441 0 460';

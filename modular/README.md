@@ -11,7 +11,7 @@ O estado inicial usa cabelo longo `#414b85`, olhos `#555555`, pele `#f7f6f2`, ex
 
 ## Controles
 
-Escolha cabelo longo, curto ou rabo de cavalo, expressão triste, feliz ou brava, e cores por paleta ou código hexadecimal. É possível fechar os olhos, piscar uma vez ou ativar a piscada automática. A piscada temporária não altera o JSON exportado. A piscada automática é uma preferência da interface e não é salva no JSON.
+Combine formatos de rosto, olhos, penteados e expressões. As cores podem ser ajustadas pela paleta ou pelo código hexadecimal. É possível fechar os olhos, piscar uma vez ou ativar a piscada automática. A piscada temporária não altera o JSON exportado. A piscada automática é uma preferência da interface e não é salva no JSON.
 
 **Exportar SVG** baixa um SVG vetorial independente. **Copiar JSON** copia o estado atual. Se o navegador bloquear a área de transferência, o editor oferece o texto selecionável. **Carregar JSON** restaura uma configuração de arquivo. Os campos ausentes são preenchidos com os valores iniciais. Cores devem ter seis dígitos hexadecimais.
 
@@ -25,7 +25,7 @@ O contorno do rosto, os traços originais dos olhos abertos, das orelhas, do nar
 - `src/components/base.js` contém pescoço, orelhas, rosto e nariz.
 - `src/components/eyes.js` contém os olhos abertos e fechados.
 - `src/components/expression.js` contém sobrancelhas e boca.
-- `src/components/hair/` contém os três penteados.
+- `src/components/hair/` contém a biblioteca de penteados.
 - `src/components/finish.js` contém os detalhes de acabamento.
 - `src/ui.js` conecta os controles à interface.
 - `src/template.html` e `src/style.css` definem a interface.
@@ -37,18 +37,19 @@ Todos os componentes usam o mesmo `viewBox="0 0 400 500"`. Para adicionar um com
 Com Node.js 20 ou superior, execute:
 
 ```sh
-node build.mjs
 npm test
+npm run build:pages
+npm run check:pages
 ```
 
-O build recria `index.html` e `dist/index.html` sem instalar pacotes. Os testes verificam as combinações, referências do SVG, validação, cores, estado e piscadas. O teste da interface simula o DOM e os eventos. O perfil e as ferramentas de desenho também foram conferidos no navegador.
+O build recria `index.html` e `dist/index.html` sem instalar pacotes. A opção `build:pages` atualiza também a página na raiz do repositório. Os testes verificam as combinações, referências do SVG, validação, cores, estado e piscadas. O teste da interface simula o DOM e os eventos. O perfil e as ferramentas de desenho também foram conferidos no navegador.
 
 ## Biblioteca de cabelos
 
-19 opções incluindo cabelo raspado, com silhuetas independentes, mechas vetoriais, gradientes e detalhes. Ative o movimento suave no editor para animar as mechas soltas, rabo de cavalo, maria-chiquinha e trança. Penteados curtos ou presos próximos à cabeça têm estrutura estática. O estado hairMotion é salvo no JSON e o SVG exportado contém a animação quando ativada.
+21 opções incluindo Hime em degraus, Ondas ao ombro e Sem cabelo, com silhuetas independentes, mechas vetoriais, gradientes e detalhes. Ative o movimento suave no editor para animar as mechas soltas, rabo de cavalo, maria-chiquinha e trança. Penteados curtos ou presos próximos à cabeça têm estrutura estática. O estado hairMotion é salvo no JSON e o SVG exportado contém a animação quando ativada.
 
 ## Anatomia facial
-O módulo anatomy.js contém 9 formatos de rosto, 8 narizes, 7 estilos de orelha e 9 estilos de sobrancelha incluindo os originais. Cada novo rosto possui pescoço e posições faciais compatíveis.
+O módulo anatomy.js contém 12 formatos de rosto, 9 narizes, 7 estilos de orelha e 9 estilos de sobrancelha incluindo os originais. Há 9 formatos de olhos, entre eles tareme, alongado de raposa, pálpebra pesada e redondo de íris grande. Cada novo rosto possui pescoço e posições faciais compatíveis.
 
 ## Bocas e fala
 
@@ -87,7 +88,7 @@ Os módulos do editor estão em `src/vector-model.js`, `src/vector-geometry.js`,
 
 ## Perfil desenhado pelo usuário
 
-O arquivo `references/perfil-usuario.svg` conserva o desenho fornecido. A partir de 60° o rosto usa uma adaptação dessas curvas, chegando ao perfil completo em 90°. O lado oposto é espelhado. Os ângulos intermediários são interpolados em 2D.
+O arquivo `references/perfil-usuario.svg` conserva o desenho fornecido. O contorno do perfil é uma adaptação dessas curvas. O lado oposto é espelhado. O movimento interpola volumes e feições em 2D, sem substituir o desenho inteiro ao passar por 60°.
 
 No **Editor de desenho**, use **Referências de perfil** para carregar seu SVG ou a folha nos ângulos de 60° e 90°. É possível espelhar e ajustar a referência antes de editar as linhas.
 
