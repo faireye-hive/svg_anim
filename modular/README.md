@@ -70,7 +70,7 @@ Os controles da área de prévia permitem girar a cabeça de -90° a 90°, selec
 - SableBagel_, [Drawing Faces in Different Angles](https://tips.clip-studio.com/en-us/articles/7494), redução visual dos traços distantes na vista de três quartos.
 - 3D.sk, [referências fotográficas humanas](https://www.3d.sk/page/human-photo-reference), fotografias de múltiplos ângulos para estudo de proporções.
 
-As referências foram usadas como guia de construção. Nenhuma fotografia ou desenho de terceiros é incorporado aos SVGs.
+As referências foram usadas como guia de construção. Nenhuma fotografia ou desenho de terceiros é incorporado aos SVGs. O olho distante segue a curva da cabeça: fica mais estreito e menor em altura à medida que é ocultado atrás do nariz. Nos cortes Longo, Hime em degraus e Ondas ao ombro, existe uma mecha junto à orelha que pode ser selecionada no Editor de desenho, na parte Cabelo. A orelha é desenhada por cima da mecha.
 
 
 ## Editor de desenho
@@ -88,7 +88,7 @@ Os módulos do editor estão em `src/vector-model.js`, `src/vector-geometry.js`,
 
 ## Perfil desenhado pelo usuário
 
-O arquivo `references/perfil-usuario.svg` conserva o desenho fornecido. O contorno do perfil é uma adaptação dessas curvas. O lado oposto é espelhado. O movimento interpola volumes e feições em 2D, sem substituir o desenho inteiro ao passar por 60°.
+O arquivo `references/perfil-usuario.svg` conserva o desenho fornecido. O contorno de 90° usa a silhueta que na versão anterior aparecia a 60°. O traçado antigo continua disponível como referência no editor, sem substituir o perfil durante o giro. O lado oposto é espelhado. O movimento interpola volumes e feições em 2D, sem substituir o desenho inteiro ao passar por 60°.
 
 No **Editor de desenho**, use **Referências de perfil** para carregar seu SVG ou a folha nos ângulos de 60° e 90°. É possível espelhar e ajustar a referência antes de editar as linhas.
 

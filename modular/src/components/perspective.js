@@ -25,25 +25,26 @@ const front=[
 const sixty=C.userProfileData.sixty;
 const widths={oval:.98,angular:1.025,round:1.035,heart:.97,square:1.045,diamond:.98,long:.98,soft:1.015};
 function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
-function profileMetrics(s,angle=Math.abs(s.headYaw||0)){
+function profileMetrics(s){
  const art=C.faceTurnStyles?.[s.faceStyle];
  const chin=art?.chin??chins[s.faceStyle]??352;
  const width=art?.skullWidth??widths[s.faceStyle]??1;
  return {chin,jaw:art?.jaw||0,width,
-  sx:width*(.94+.06*smooth(60,90,angle)),sy:(chin-22)/(335-22)};
+  sx:width*.94,sy:(chin-22)/(335-22)};
 }
 function pose(s){
- const angle=Math.abs(s.headYaw||0),t=angle/90;
- const sign=s.headYaw<0?-1:1,metrics=profileMetrics(s,angle);
- return {angle,t,sign,tilt:s.headTilt||0,chin:metrics.chin,shape:metrics.jaw||mass[s.faceStyle]||0,metrics,face:s.faceStyle,nose:s.noseStyle,mouth:s.mouthStyle};
+ const yaw=Math.abs(s.headYaw||0);
+ // Keep frontal and shallow poses, ease into the user-approved profile
+ // (the old drawing at 60°), and never render the over-rotated old 90°.
+ const angle=yaw<=30?yaw:yaw-(yaw-30)**2/120,t=angle/90;
+ const sign=s.headYaw<0?-1:1,metrics=profileMetrics(s);
+ return {angle,t,hairTurn:yaw/90,sign,tilt:s.headTilt||0,chin:metrics.chin,shape:metrics.jaw||mass[s.faceStyle]||0,metrics,face:s.faceStyle,nose:s.noseStyle,mouth:s.mouthStyle};
 }
 // Canonical right-facing stage coordinates; the profile renderer uses the
 // same registration for face, features, and both endpoints of the neck.
 function projectProfile(x,y,m){
  return [cx+(392-.64*x-cx)*m.sx,22+(12+.64*y-22)*m.sy];
 }
-C.profileMetrics=profileMetrics;
-C.profilePoint=(s,x,y)=>projectProfile(x,y,profileMetrics(s));
 function poseMix(p){return Math.sin(p.angle*Math.PI/180);}
 function morph(p){
  const t=poseMix(p),m=p.metrics,nose=({simple:-4,small:-3,delicate:-2,strong:4,broad:3,aquiline:5})[p.nose]||0;
@@ -92,10 +93,14 @@ function faceDetail(s,p){
  return paint("M"+x+" 243 Q"+(x+14)+" 271 "+(x+52)+" "+(302+dy)+" Q"+(x+19)+" "+(287+dy)+" "+x+" 258Z",C.shade(s.skinColor,-.18),.24*u)
  +path("M"+(x+9)+" 251 Q"+(x+15)+" 266 "+(x+26)+" 277","none",1,.22*u);
 }
+function earAnchor(p){
+ const ref=projectProfile(334,350,p.metrics),t=poseMix(p);
+ return [mix(91,ref[0],t),mix(218,ref[1],t)];
+}
 function nearEar(s,p){
  const u=Math.sin(p.angle*Math.PI/180);
- const m=p.metrics,ref=projectProfile(334,350,m),t=poseMix(p);
- const ex=mix(91,ref[0],t),ey=mix(218,ref[1],t),type=s.earStyle;
+ const m=p.metrics,t=poseMix(p);
+ const [ex,ey]=earAnchor(p),type=s.earStyle;
  const size={original:1,small:.8,pointed:1.08,rounded:1.1,attached:.92,prominent:1.18,elongated:1.15}[type]||1;
  if(type==="original"&&C.profileEarArt){
    // A single ear drawing turns from thin silhouette to a full pinna.
@@ -110,14 +115,55 @@ function nearEar(s,p){
  +path(outer,s.skinColor,2.3)+paint("M-15 -13 Q-22 2 -10 16 Q-3 20 2 16 Q-7 6 3 -8 Q-7 -17 -15 -13Z",C.shade(s.skinColor,-.24),.5)
  +path("M5 -24 C-9 -33 -19 -20 -18 -7 Q-16 10 -5 18 M5 -12 Q-7 -19 -10 -6 Q-12 3 -2 8 M3 13 Q11 22 3 27","none",1.4)+"</g>";
 }
+// Near-side scalp sits over the skin and behind the pinna. It closes the
+// false shaved patch without painting over the helix or changing the silhouette.
+const templeLocks={
+ long:[
+  "M-112 -111 C-96 -144 -23 -145 70 -124 C59 -108 54 -90 50 -75 C47 -58 40 -46 28 -37 C20 -32 4 -43 -12 -35 C-29 -28 -31 -7 -34 14 Q-44 42 -69 52 C-63 30 -70 17 -84 5 C-106 -13 -106 -54 -112 -111Z",
+  "M-77 -72 C-53 -89 -23 -90 8 -84 M-52 -8 Q-45 -32 -29 -44"],
+ himeLayers:[
+  "M-112 -117 C-79 -133 -20 -131 52 -111 C45 -87 48 -67 43 -46 Q41 -30 33 -20 Q10 -40 -10 -34 Q-35 -28 -31 0 L-29 26 Q-49 30 -70 29 C-67 12 -67 -11 -76 -33 Q-90 -72 -112 -117Z",
+  "M-54 -75 Q-53 -42 -41 -21 M-67 -5 L-63 20"],
+ tideLob:[
+  "M-112 -111 C-86 -148 -33 -124 62 -126 C49 -112 34 -81 27 -66 C24 -52 28 -43 20 -29 Q5 -43 -10 -34 C-35 -24 -32 4 -32 13 C-32 41 -53 49 -75 51 Q-63 23 -67 10 C-69 -12 -87 -24 -82 -52 Q-80 -73 -112 -111Z",
+  "M-54 -72 Q-40 -90 -14 -100 M-52 -15 C-46 4 -55 28 -67 39"]
+};
+function templeHair(s,p){
+ if(!Object.hasOwn(templeLocks,s.hairStyle)||p.angle<=23)return "";
+ const [x,y]=earAnchor(p),t=smooth(23,63,p.angle),[silhouette,flow]=templeLocks[s.hairStyle];
+ const color=C.shade(s.hairColor,s.hairStyle==="long"?-.16:0);
+ return '<g transform="translate('+fmt(x-9*(1-t))+' '+fmt(y)+') scale('+fmt(.59+.41*t)+' 1)" opacity="'+fmt(smooth(23,46,p.angle))+'">'
+  +paint(silhouette,color)+path(flow,"none",.9,.5).replace('stroke="'+ink+'"','stroke="'+C.shade(color,-.36)+'"')+'</g>';
+}
+// Measure the actual forehead/cheek edge at screen height, not a fixed
+// x-coordinate: a narrower jaw or larger eye must not put ink outside skin.
+function faceEdgeAt(p,y){
+ const g=morph(p);
+ let x=-Infinity;
+ for(let i=1;i<=5;i++){
+   const [x0,y0]=g[i-1].slice(-2),[a,b,c,d,e,f]=g[i];
+   if(y<y0||y>f)continue;
+   const at=(u,v,w,z,t)=>u*(1-t)**3+3*v*t*(1-t)**2+3*w*t*t*(1-t)+z*t**3;
+   let lo=0,hi=1;
+   for(let j=0;j<12;j++){const t=(lo+hi)/2;if(at(y0,b,d,f,t)<y)lo=t;else hi=t;}
+   x=Math.max(x,at(x0,a,c,e,(lo+hi)/2));
+ }
+ return x===-Infinity?cx:x;
+}
 function eyeLayout(p,i){
  const q=poseMix(p),m=p.metrics,ref=projectProfile(181,298,m);
- // Place the near eye on a cheek orbit; the far eye approaches the nose
- // without ever crossing the near eye. Hide it only as the bridge occludes it.
  const rad=p.angle*Math.PI/180;
- return i?{x:cx+57*Math.cos(rad)+70*Math.sin(rad),y:204+(ref[1]-204-4)*q,
-   sx:Math.max(.1,Math.cos(rad)-.47*Math.sin(rad)),sy:1-.09*q,opacity:1-smooth(47,55,p.angle)}:
- {x:mix(145,ref[0],q),y:mix(204,ref[1],q),sx:mix(1,.90,q),sy:mix(1,1.05,q),opacity:1};
+ if(i){
+   // Far eye: wrap the orbit back around the bridge as its visible corner
+   // narrows. Reserve margin for the lashes and eyebrow, not just the iris.
+   const hiding=smooth(44,55,p.angle);
+   const sy=1-.36*q-.24*hiding,y=204+(ref[1]-204-8)*q;
+   const sx=Math.max(.07,Math.cos(rad)-.59*q-.10*hiding);
+   const edge=Math.min(faceEdgeAt(p,y-33*sy),faceEdgeAt(p,y+20*sy),faceEdgeAt(p,y-65));
+   const orbit=cx+57*Math.cos(rad)+53*q;
+   return {x:Math.min(orbit,edge-44*sx-3),y,sx,sy,opacity:1-smooth(48,55,p.angle)};
+ }
+ return {x:mix(145,ref[0],q),y:mix(204,ref[1],q),sx:mix(1,.84,q),sy:mix(1,1.05,q),opacity:1};
 }
 function eyeTransform(markup,p,i){
  const e=eyeLayout(p,i),x=i?261:145;
@@ -129,7 +175,7 @@ function eyes(s,p){
  // Change the eyelid and iris geometrically; never superpose two pupils.
  const q=poseMix(p),near=eyeTransform(C.renderPerspectiveEye(s,0,q,p.sign),p,0);
  const far=eyeLayout(p,1);
- return near+(far.opacity>0?eyeTransform(C.renderPerspectiveEye(s,1,0,p.sign),p,1):"");
+ return near+(far.opacity>0?eyeTransform(C.renderPerspectiveEye(s,1,q*.65,p.sign),p,1):"");
 }
 const browWidths={original:3.7,thin:1.7,thick:6,straight:3.7,arched:3.4,angled:5,soft:2.7,bushy:7,short:3.8};
 function brows(s,p){
@@ -232,7 +278,13 @@ function longBack(s,p){
 }
 function profileHair(s,p){
  const id=s.hairStyle,c=hairColors(s);
- let out=shadeDef(s)+scalp(s,p);
+ let out=shadeDef(s);
+ if(id==="long"){
+   // Fill the narrow opening between the profile crown and the falling lock.
+   // Outer visible strokes still come from the original two silhouettes.
+   out+=paint("M65 156 C71 145 108 154 128 171 Q107 208 123 251 L117 294 Q97 282 86 263 Q64 233 65 204 Q61 186 65 156Z",c.dark);
+ }
+ out+=scalp(s,p);
  const spiky=["spiky","crop","mullet"].includes(id),slick=["swept","slick","undercut","ponytail","bun","braid","pigtails"].includes(id);
  const long=["long","wavy","bangs","bob","asymmetricWaves","curtains","curls","mullet"].includes(id);
  if(spiky){
@@ -267,7 +319,7 @@ function profileHair(s,p){
  return out;
 }
 function hair(s,p,id,raw){
- const custom=C.atelierHair?.(s,p.t,id);
+ const custom=C.atelierHair?.(s,p.hairTurn,id);
  if(custom!=null)return custom;
  if(s.hairStyle==="bald")return "";
  // The frontal renderer remains visible for the shallow turns. At stronger
@@ -324,6 +376,7 @@ const original=C.variant,originalMouthFrame=C.mouthFrame;
 const headIds=new Set(["hair-back","hair-back-detail","ears","ear-detail","face","face-detail","eyes","eye-detail","eye-white","eyebrows","brow-detail","nose","nose-detail","mouth","mouth-detail","expression-effects","hair-front","hair-front-detail"]);
 C.variant=(id,s,renderer)=>{
  const p=pose(s);
+ if(id==="temple-hair")return renderer(s);
  if(!p.angle){
    if(p.tilt&&!C.bodyCanvas(s)&&id==="neck")return legacyNeck(s,p);
    if(p.tilt&&!C.bodyCanvas(s)&&id==="neck-detail")return "";
@@ -355,6 +408,7 @@ C.variant=(id,s,renderer)=>{
  return original(id,s,renderer);
 };
 C.register("turned-neck",24,s=>s.headYaw&&C.bodyCanvas(s)?orientation(neckOverlay(s,pose(s)),{...pose(s),tilt:0}):"");
+C.register("temple-hair",47,s=>{const p=pose(s);return p.angle?orientation(templeHair(s,p),p):"";});
 C.register("turned-ear",48,s=>s.headYaw?orientation(nearEar(s,pose(s)),pose(s)):"");
 C.mouthFrame=(s,frame,active=true)=>{
  const p=pose(s);

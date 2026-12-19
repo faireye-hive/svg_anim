@@ -35,7 +35,11 @@ for(const faceStyle of C.choices.faceStyle)
    assert.doesNotMatch(C.mouthFrame(state,C.mouthPoses.a),/undefined|NaN/);
    count++;
   }
-assert.ok(C.renderSVG({headYaw:90}).includes(C.userProfileData.faceRibbon),"perfil usa o traçado fornecido");
+const profile = C.renderSVG({headYaw:90}).split('data-component="face">')[1];
+assert.ok(profile.includes("M192.91 21.73")&&profile.includes("332.7 242.16"),
+ "90° para na silhueta aprovada, antes renderizada em 60°");
+assert.ok(!profile.includes(C.userProfileData.faceRibbon),"não trocar pelo perfil antigo sobre-girado");
+assert.match(C.referenceViews.user,/^data:image\/svg\+xml/,"o traçado original continua no editor");
 // Sample the actual rendered face contour, including nested transforms used
 // for the original pen outline in profile. A CSS zoom or a hair-only fix
 // must not let a shrunken skull pass this regression.
@@ -68,12 +72,12 @@ for(const style of C.choices.faceStyle){
    prev={a,b};
  }
 }
-for(const yaw of [45,55,59,60,61,65,75,90]){
+for(const yaw of [45,55,59,60,61,65,66,75,90]){
  const svg=C.renderSVG({headYaw:yaw,hairStyle:"bald",expression:"neutral"});
  const eyes=svg.split('data-component="eyes">')[1].split('data-component="')[0];
- assert.equal((eyes.match(/fill="url\(#character-irisGrad\)"/g)||[]).length,yaw<55?2:1,"one iris per visible eye");
+ assert.equal((eyes.match(/fill="url\(#character-irisGrad\)"/g)||[]).length,yaw<66?2:1,"one iris per visible eye");
  assert.doesNotMatch(eyes,/side-eye-clip/,"no duplicate overlaid side eye");
- if(yaw>=55)assert.doesNotMatch(eyes,/eye-clip-1/,"far eye occluded");
+ if(yaw>=66)assert.doesNotMatch(eyes,/eye-clip-1/,"far eye occluded");
 }
 
 assert.notEqual(C.renderSVG({headYaw:90,eyesClosed:true}),C.renderSVG({headYaw:90,eyesClosed:false}));
@@ -101,4 +105,57 @@ for(const hairStyle of ["himeLayers", "tideLob"]){
    assert.match(C.renderSVG({...config,hairMotion:true}),/<animateTransform/);
    assert.doesNotMatch(C.renderSVG(config),/<animateTransform/);
  }
+}
+
+// The far eye should look foreshortened, not like a frontal iris stuck to
+// the outer rim. Keep enough inset for the lashes at the brow and cheek.
+for(const faceStyle of C.choices.faceStyle)
+ for(const eyeStyle of C.choices.eyeStyle)
+  for(const yaw of [35,40,45,50,54]){
+   const svg=C.renderSVG({headYaw:yaw,faceStyle,eyeStyle,hairStyle:"bald",expression:"neutral"});
+   const eyes=svg.split('data-component="eyes">')[1].split('data-component="')[0];
+   const far=eyes.match(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+) ([\d.]+)\) translate\(-261 -204\)/);
+   assert.ok(far,"far eye must exist before occlusion at "+yaw);
+   const [,x,y,sx,sy]=far.map(Number);
+   assert.ok(sx<.5&&sy<.85,"foreshorten both dimensions at "+yaw);
+   if(yaw>=45)assert.ok(sx<=.34&&sy<=.76,"avoid the frontal iris in three quarters");
+   const [d]=svg.split('data-component="face">')[1].match(/<path d="[^"]+"/);
+   const contour=C.vectorGeometry.segments(C.vectorGeometry.parse(d.split('"')[1]));
+   for(const sampleY of [y-25*sy,y,y+13*sy]){
+    let edge=-Infinity;
+    for(const segment of contour){
+     let last=C.vectorGeometry.pointAt(segment,0);
+     for(let i=1;i<=40;i++){
+      const point=C.vectorGeometry.pointAt(segment,i/40);
+      if(last.y!==point.y&&sampleY>=Math.min(last.y,point.y)&&sampleY<=Math.max(last.y,point.y)){
+       edge=Math.max(edge,last.x+(point.x-last.x)*(sampleY-last.y)/(point.y-last.y));
+      }
+      last=point;
+     }
+    }
+    assert.ok(x+40*sx<edge,faceStyle+" "+eyeStyle+" at "+yaw+": far eye reached outside skin");
+   }
+  }
+
+// Coverage sits below the ear and rotates with the same head rig. It stays
+// absent from the frontal drawing and does not change intentional shaved cuts.
+for(const hairStyle of ["long","himeLayers","tideLob"]){
+ assert.doesNotMatch(C.renderSVG({hairStyle,headYaw:0}),/data-component="temple-hair"/);
+ for(const headYaw of [-90,-60,-45,45,60,90]){
+  const s=C.validate({hairStyle,headYaw,headTilt:8});
+  const svg=C.renderSVG(s);
+  const i=svg.indexOf('data-component="temple-hair"'),ear=svg.indexOf('data-component="turned-ear"');
+  assert.ok(i>0&&ear>i,"near ear goes over the hair");
+  const temple=svg.slice(i,ear);
+  assert.match(temple,/rotate\(8 204 /);
+  assert.match(temple,/<path /);
+  assert.equal(temple.includes("scale(-1 1)"),headYaw<0);
+  assert.ok(C.vectorParts.hair.layers.includes("temple-hair"));
+  const d=temple.match(/<path d="([^"]+)"/)[1],edited="M0 0L4 2L7 4Z";
+  const vectorEdits=[{layer:"temple-hair",scope:C.vectorScope("temple-hair",s),index:0,original:C.vectorHash(d),d:edited}];
+  assert.ok(C.renderSVG({...s,vectorEdits}).includes('d="'+edited+'"'));
+ }
+}
+for(const hairStyle of ["bald","undercut"]){
+ assert.doesNotMatch(C.renderSVG({hairStyle,headYaw:90}),/data-component="temple-hair"/);
 }
