@@ -2,15 +2,13 @@
   "use strict";
   const C = root.SVGCharacter = {};
   const defaults = Object.freeze({
-    characterPreset: "classico",
     hairStyle: "long", hairColor: "#414b85", eyeColor: "#555555",
     skinColor: "#f7f6f2", expression: "sad", eyesClosed: false, faceStyle: "original", eyeStyle: "original", mouthStyle: "original", noseStyle: "original", earStyle: "original", browStyle: "original", gaze: "center", viseme: "rest", hairMotion: false, headYaw: 0, headTilt: 0, bodyStyle: "original", neckStyle: "original", clothing: "none", vectorEdits: Object.freeze([]), clothingColor: "#455671", accentColor: "#f0ebe2" 
   });
   const choices = Object.freeze({
-    characterPreset: Object.freeze(["classico", "ficha-frente"]),
-    hairStyle: Object.freeze(["long", "short", "ponytail", "spiky", "bob", "swept", "wavy", "undercut", "bangs", "slick", "curtains", "bun", "pigtails", "curls", "crop", "braid", "mullet", "asymmetricWaves", "himeLayers", "tideLob", "bald"]),
+    hairStyle: Object.freeze(["long", "short", "ponytail", "spiky", "bob", "swept", "wavy", "undercut", "bangs", "slick", "curtains", "bun", "pigtails", "curls", "crop", "braid", "mullet", "asymmetricWaves", "himeLayers", "tideLob", "bald","ficha"]),
     expression: Object.freeze(["sad", "happy", "angry", "neutral", "surprised", "shy", "fear", "crying"]),
-    faceStyle: ["original","oval","angular","round","heart","square","diamond","long","soft","pear","tapered","compact"], eyeStyle: ["original","almond","wide","narrow","sharp","droop","fox","hooded","roundIris"], mouthStyle: ["original","thin","full","wide","petite","soft","mature","cupid","smile","grin","smirk","parted","fanged","firm"], noseStyle: ["original","small","straight","strong","button","broad","aquiline","delicate","simple"], earStyle: ["original","small","pointed","rounded","attached","prominent","elongated"], browStyle: ["original","thin","thick","straight","arched","angled","soft","bushy","short"], gaze: ["center","left","right","up","down"], viseme: ["rest","a","e","i","o","u","m","f","l","s"], bodyStyle:["original","slender","feminine","masculine","athletic","delicate","stocky","androgynous"], neckStyle:["original","slender","long","strong","short","wide"], clothing:["none","tee","vneck","tank","turtleneck","shirt","uniform","sailor","hoodie","blazer","leather","dress","offshoulder","kimono"]
+    faceStyle: ["original","oval","angular","round","heart","square","diamond","long","soft","pear","tapered","compact","ficha"], eyeStyle: ["original","almond","wide","narrow","sharp","droop","fox","hooded","roundIris","ficha"], mouthStyle: ["original","thin","full","wide","petite","soft","mature","cupid","smile","grin","smirk","parted","fanged","firm","ficha"], noseStyle: ["original","small","straight","strong","button","broad","aquiline","delicate","simple","ficha"], earStyle: ["original","small","pointed","rounded","attached","prominent","elongated","ficha"], browStyle: ["original","thin","thick","straight","arched","angled","soft","bushy","short","ficha"], gaze: ["center","left","right","up","down"], viseme: ["rest","a","e","i","o","u","m","f","l","s"], bodyStyle:["original","slender","feminine","masculine","athletic","delicate","stocky","androgynous"], neckStyle:["original","slender","long","strong","short","wide","ficha"], clothing:["none","tee","vneck","tank","turtleneck","shirt","uniform","sailor","hoodie","blazer","leather","dress","offshoulder","kimono"]
   });
   const colorKeys = ["hairColor", "eyeColor", "skinColor", "clothingColor", "accentColor"];
   function color(value) {
@@ -21,6 +19,20 @@
   function validate(input, base = defaults) {
     if (!input || typeof input !== "object" || Array.isArray(input))
       throw new TypeError("A configuração deve ser um objeto JSON.");
+    // Migrate the old whole-character switch into independently selectable parts.
+    if (Object.hasOwn(input,"characterPreset")) {
+      const {characterPreset,...rest}=input;
+      if (!["classico","ficha-frente"].includes(characterPreset)) throw new TypeError("Personagem anterior inválido.");
+      const pieces=characterPreset==="ficha-frente"
+        ? {hairStyle:"ficha",faceStyle:"ficha",eyeStyle:"ficha",mouthStyle:"ficha",noseStyle:"ficha",earStyle:"ficha",browStyle:"ficha",neckStyle:"ficha"}
+        : {};
+      input={...pieces,...rest};
+      if(characterPreset==="ficha-frente") {
+        // Earlier exports included the inactive classic values for every piece.
+        for(const key of Object.keys(pieces))input[key]="ficha";
+        input.expression="neutral";
+      }
+    }
     const next = { ...base };
     for (const key of Object.keys(input)) {
       const value = input[key];
@@ -46,7 +58,6 @@
         throw new TypeError("Campo desconhecido: " + key);
       }
     }
-    if (next.characterPreset === "ficha-frente") { next.headYaw = 0; next.headTilt = 0; }
     return next;
   }
   function shade(hex, amount) {
@@ -81,20 +92,19 @@
     const s = validate(input);
     if (!/^[a-z][a-z0-9-]*$/.test(prefix)) throw new TypeError("Prefixo inválido.");
     const layers = [...components.entries()].sort((a, b) => a[1].layer - b[1].layer);
-    const sheet=C.isSheetFront?.(s);
-    const extended = !sheet && C.bodyCanvas && C.bodyCanvas(s);
+    const extended = C.bodyCanvas && C.bodyCanvas(s);
     const bounds=C.canvasBounds?C.canvasBounds(s,extended):extended?{x:-50,y:0,w:508,h:612}:{x:0,y:0,w:400,h:500};
     const content = layers.map(([id, part]) => {
       const rendered = C.variant ? C.variant(id, s, part.renderer) : part.renderer(s);
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
       const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))"/g, (_, name) => 'id="'+prefix+name+'"');
-      if((sheet||["clothing","turned-neck","turned-ear"].includes(id))&&!body)return "";
+      if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
       return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
     }).filter(Boolean).join("\n");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}" width="${bounds.w}" height="${bounds.h}" role="img" aria-label="Retrato vetorial de personagem">
       <title>Personagem SVG</title>
-      ${sheet?"":definitions(s, prefix)}
-      <rect ${bounds.x?'x="'+bounds.x+'" ':""}${bounds.y?'y="'+bounds.y+'" ':""}width="${bounds.w}" height="${bounds.h}" fill="${sheet?"#ffffff":"#f7f6f2"}"/>
+      ${definitions(s, prefix)}
+      <rect ${bounds.x?'x="'+bounds.x+'" ':""}${bounds.y?'y="'+bounds.y+'" ':""}width="${bounds.w}" height="${bounds.h}" fill="#f7f6f2"/>
       ${content}
     </svg>`;
   };
@@ -116,7 +126,7 @@
       const markup=C.renderSVG(state,this.prefix);
       // Keep the live hair nodes mounted during gaze, blinking and lip movement.
       const current=this.container.querySelector?.("svg");
-      const signature=[state.characterPreset,state.hairStyle,state.hairColor,state.hairMotion,state.headYaw,state.headTilt,state.faceStyle,C.bodyCanvas?.(state),state.clothing==="none",JSON.stringify(state.vectorEdits)].join("|");
+      const signature=[state.hairStyle,state.hairColor,state.hairMotion,state.headYaw,state.headTilt,state.faceStyle,C.bodyCanvas?.(state),state.clothing==="none",JSON.stringify(state.vectorEdits)].join("|");
       if(current && signature===this.hairSignature && typeof DOMParser!=="undefined"){
         const next=new DOMParser().parseFromString(markup,"image/svg+xml").documentElement;
         const identity=node=>node.getAttribute("data-component")

@@ -1,10 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1086" height="1448" viewBox="0 0 543 724">
-  <title>Cabeça frontal limpa</title>
-  <desc>Base vetorial sem cabelo, orelhas, olhos, nariz, boca ou pescoço.</desc>
-  <path id="contorno-cabeca" fill="#fff" stroke="#17171b" stroke-width="5" stroke-linejoin="round"
-    d="M273 89 C198 89 136 139 120 221 C109 271 107 314 114 357
-       C120 398 135 448 158 475 C179 500 227 532 262 548
-       C269 551 276 551 283 548 C317 532 363 501 387 475
-       C412 447 424 397 429 356 C435 312 432 264 421 219
-       C402 141 348 89 273 89 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+  <title>cabeca-limpa · ficha frontal</title>
+  <g id="face"><path d="M204 26 C145 26 102 62 94 131 C88 168 89 204 94 232 C100 257 111 286 126 306 C142 325 185 350 198 356 C202 358 206 358 211 356 C226 350 265 327 283 307 C302 286 311 254 316 230 C322 202 320 165 314 132 C302 63 262 26 204 26 Z" fill="#ffffff" stroke="#201d25" stroke-width="3.1" opacity="1" stroke-linecap="round" stroke-linejoin="round"/></g>
 </svg>

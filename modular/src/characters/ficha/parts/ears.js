@@ -1,0 +1,6 @@
+(function(C){
+"use strict";
+C.fichaParts.ears=s=>
+ C.fichaPath("M92 198 C85 191 77 194 74 204 C68 222 77 247 93 253 C98 254 101 251 102 247 M316 198 C324 191 331 194 334 204 C340 222 332 246 316 253 C310 254 307 251 306 247",{fill:s.skinColor,width:2.5})+
+ C.fichaPath("M89 201 C76 200 77 220 82 230 Q85 235 91 237 M89 221 Q82 220 87 229 M319 201 C332 200 332 220 326 230 Q323 235 317 237 M320 221 Q328 220 321 229",{stroke:C.shade(s.skinColor,-.66),width:1.5});
+})(globalThis.SVGCharacter);

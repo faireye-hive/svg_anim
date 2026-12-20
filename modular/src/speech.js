@@ -47,7 +47,6 @@ C.bindSpeech=function(engine,$){
  }
  function loop(now){
    if(!mode)return;
-   if(C.isSheetFront(engine.state)){halt();return;}
    let target,strength=1;
    if(mode==="audio"){
      if(player.paused||player.ended){restore();return;}
