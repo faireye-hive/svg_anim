@@ -3,7 +3,7 @@
   const C = root.SVGCharacter = {};
   const defaults = Object.freeze({
     hairStyle: "long", hairColor: "#414b85", eyeColor: "#555555",
-    skinColor: "#f7f6f2", expression: "sad", eyesClosed: false, faceStyle: "original", eyeStyle: "original", mouthStyle: "original", noseStyle: "original", earStyle: "original", browStyle: "original", gaze: "center", viseme: "rest", hairMotion: false, headYaw: 0, headTilt: 0, bodyStyle: "original", neckStyle: "original", clothing: "none", vectorEdits: Object.freeze([]), clothingColor: "#455671", accentColor: "#f0ebe2" 
+    skinColor: "#f7f6f2", expression: "sad", eyesClosed: false, faceStyle: "original", eyeStyle: "original", mouthStyle: "original", noseStyle: "original", earStyle: "original", browStyle: "original", gaze: "center", viseme: "rest", hairMotion: false, headYaw: 0, headTilt: 0, bodyStyle: "original", neckStyle: "original", clothing: "none", vectorEdits: Object.freeze([]), vectorOffsets: Object.freeze([]), clothingColor: "#455671", accentColor: "#f0ebe2"
   });
   const choices = Object.freeze({
     hairStyle: Object.freeze(["long", "short", "ponytail", "spiky", "bob", "swept", "wavy", "undercut", "bangs", "slick", "curtains", "bun", "pigtails", "curls", "crop", "braid", "mullet", "asymmetricWaves", "himeLayers", "tideLob", "bald","ficha"]),
@@ -39,6 +39,9 @@
       if (key === "vectorEdits") {
         if (!C.validateVectorEdits) throw new TypeError("Editor vetorial indisponível.");
         next[key] = C.validateVectorEdits(value);
+      } else if (key === "vectorOffsets") {
+        if (!C.validateVectorOffsets) throw new TypeError("Editor vetorial indisponível.");
+        next[key] = C.validateVectorOffsets(value);
       } else if (colorKeys.includes(key)) {
         const normalized = color(value);
         if (!normalized) throw new TypeError("Cor inválida em " + key + ".");
@@ -99,7 +102,9 @@
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
       const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)"/g, (_, name) => 'id="'+prefix+name+'"');
       if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
-      return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
+      const offset=C.vectorOffset?.(id,s);
+      const transform=offset?` transform="translate(${offset.x} ${offset.y})"`:"";
+      return `<g id="${prefix}${id}" data-component="${id}"${transform}>${body}</g>`;
     }).filter(Boolean).join("\n");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}" width="${bounds.w}" height="${bounds.h}" role="img" aria-label="Retrato vetorial de personagem">
       <title>Personagem SVG</title>
@@ -126,7 +131,7 @@
       const markup=C.renderSVG(state,this.prefix);
       // Keep the live hair nodes mounted during gaze, blinking and lip movement.
       const current=this.container.querySelector?.("svg");
-      const signature=[state.hairStyle,state.hairColor,state.hairMotion,state.headYaw,state.headTilt,state.faceStyle,C.bodyCanvas?.(state),state.clothing==="none",JSON.stringify(state.vectorEdits)].join("|");
+      const signature=[state.hairStyle,state.hairColor,state.hairMotion,state.headYaw,state.headTilt,state.faceStyle,C.bodyCanvas?.(state),state.clothing==="none",JSON.stringify(state.vectorEdits),JSON.stringify(state.vectorOffsets)].join("|");
       if(current && signature===this.hairSignature && typeof DOMParser!=="undefined"){
         const next=new DOMParser().parseFromString(markup,"image/svg+xml").documentElement;
         const identity=node=>node.getAttribute("data-component")

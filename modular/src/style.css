@@ -186,3 +186,6 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 
 .ficha-pose-hint {margin:10px 0;font-size:.86rem;color:var(--muted);}
 .character-source .button[aria-pressed="true"] {background:var(--accent-light);color:var(--accent);border-color:var(--accent);}
+
+.vector-stage [data-move-frame] { cursor: grab; }
+.vector-stage[data-dragging] [data-move-frame] { cursor: grabbing; }

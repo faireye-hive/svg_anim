@@ -26,6 +26,39 @@ const groups={
 };
 function scope(layer,s){
  return [layer,...(groups[layer]||[]).map(k=>k+"="+s[k]),"yaw="+(s.headYaw||0),"tilt="+(s.headTilt||0)].join("|");}
+// Movement belongs to the selected model and pose, but must survive
+// animation: a blink, glance or viseme does not change a piece's position.
+const transient=new Set(["expression","eyesClosed","gaze","viseme"]);
+function offsetScope(layer,s){
+ return [layer,...(groups[layer]||[]).filter(k=>!transient.has(k)).map(k=>k+"="+s[k]),
+  "yaw="+(s.headYaw||0),"tilt="+(s.headTilt||0)].join("|");
+}
+const offsetLimit=2000;
+function validateOffsets(list){
+ if(!Array.isArray(list)||list.length>1500)throw new TypeError("Posições vetoriais inválidas.");
+ const seen=new Set();
+ return list.map(e=>{
+   if(!e||!layers.includes(e.layer)||typeof e.scope!=="string"||!e.scope.startsWith(e.layer+"|")||
+    e.scope.length>400||!/^[a-zA-Z0-9|=.+-]+$/.test(e.scope)||seen.has(e.scope)||
+    ![e.x,e.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=offsetLimit))
+    throw new TypeError("Posição vetorial inválida.");
+   seen.add(e.scope);return {layer:e.layer,scope:e.scope,x:e.x,y:e.y};
+ });
+}
+function offset(layer,s){
+ const key=offsetScope(layer,s);
+ return s.vectorOffsets?.find(e=>e.scope===key);
+}
+function translatePart(part,s,dx,dy){
+ const next=new Map(s.vectorOffsets.map(e=>[e.scope,e]));
+ const clamp=n=>Math.max(-offsetLimit,Math.min(offsetLimit,Math.round(n*100)/100));
+ for(const layer of parts[part].layers){
+   const key=offsetScope(layer,s),old=next.get(key);
+   const x=clamp((old?.x||0)+dx),y=clamp((old?.y||0)+dy);
+   if(x||y)next.set(key,{layer,scope:key,x,y});else next.delete(key);
+ }
+ return [...next.values()];
+}
 function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
 function validD(d){return typeof d==="string"&&d.length>0&&d.length<=60000&&/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(d)&&/^[\s]*[Mm]/.test(d);}
 function color(v){return v==="none"||typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);}
@@ -69,5 +102,5 @@ function apply(layer,s,markup){
  });
  return out+edits.filter(e=>e.added!==undefined).map(e=>`<path data-vector-added="${e.added}" d="${e.d}" fill="${e.fill||"none"}" stroke="${e.stroke||"#242128"}" stroke-width="${e.width??2}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
 }
-Object.assign(C,{vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply});
+Object.assign(C,{vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply,vectorOffset:offset,vectorOffsetScope:offsetScope,validateVectorOffsets:validateOffsets,translateVectorPart:translatePart});
 })(globalThis.SVGCharacter);
