@@ -6,7 +6,8 @@
   <div class="vector-layout">
     <div class="vector-canvas-card">
       <div class="vector-tools">
-        <button class="button small" id="vector-select" type="button">Selecionar</button>
+        <button class="button small" id="vector-select" type="button">Editar pontos</button>
+        <button class="button small" id="vector-move" type="button">Mover peça</button>
         <button class="button small" id="vector-draw" type="button">Desenhar</button>
         <button class="button small" id="vector-pan" type="button">Mover tela</button>
         <button class="button small" id="vector-insert" type="button">Inserir ponto</button>
@@ -28,8 +29,9 @@
         <h3>Parte do corpo</h3>
         <label>Parte<select id="vector-part"></select></label>
         <label>Linha existente<select id="vector-path"></select></label>
+        <label class="check"><input id="vector-lock-part" type="checkbox" checked> Manter esta peça selecionada</label>
         <label class="check"><input id="vector-focus-part" type="checkbox"> Destacar apenas esta parte</label>
-        <p class="vector-note">Selecione uma linha para mostrar seus pontos e alças. O contorno do pescoço e dos ombros pode ser compartilhado.</p>
+        <p class="vector-note">Com a seleção travada, use esta lista para trocar de peça. Em Mover peça, arraste a moldura inteira. Pescoço e ombros podem compartilhar um contorno.</p>
         <label>Giro do rosto <output id="vector-yaw-value">0°</output><input id="vector-yaw" type="range" min="-90" max="90" step="5" value="0"></label>
       </section>
       <section>

@@ -43,3 +43,25 @@ for(const hairStyle of C.choices.hairStyle)
    for(const m of scene.matchAll(/<path\b[^>]*?\sd="([^"]+)"/g)){G.parse(m[1]);count++;}
   }
 console.log("Editor vetorial aprovado. "+count+" caminhos existentes reconhecidos.");
+
+const moved=C.validate({vectorOffsets:C.translateVectorPart("face",s,18,-9)});
+const movedSVG=C.renderSVG(moved);
+assert.match(movedSVG,/data-component="face" transform="translate\(18 -9\)"/);
+assert.doesNotMatch(movedSVG,/data-component="(?:mouth|hair-front)" transform=/);
+assert.ok(movedSVG.includes(original),"Mover a peça não altera as curvas originais.");
+assert.doesNotMatch(C.renderSVG({...moved,headYaw:30}),/data-component="face" transform=/);
+assert.doesNotMatch(C.renderSVG({...moved,faceStyle:"soft"}),/data-component="face" transform=/);
+assert.equal(C.translateVectorPart("face",moved,-18,9).length,0);
+const movedEyes=C.validate({vectorOffsets:C.translateVectorPart("eyes",s,2.75,6)});
+for(const animation of [{expression:"happy"},{eyesClosed:true},{gaze:"right"}]){
+ assert.match(C.renderSVG({...movedEyes,...animation}),/data-component="eyes" transform="translate\(2\.75 6\)"/);
+}
+const movedMouth=C.validate({vectorOffsets:C.translateVectorPart("mouth",s,-2,8)});
+assert.match(C.renderSVG({...movedMouth,viseme:"a"}),/data-component="mouth" transform="translate\(-2 8\)"/);
+const engine=new C.CharacterEngine({},moved);
+assert.equal(C.renderSVG(JSON.parse(engine.exportJSON())),movedSVG);
+for(const bad of [{...moved.vectorOffsets[0],x:Infinity},{...moved.vectorOffsets[0],y:"10"},{...moved.vectorOffsets[0],x:5000}])
+ assert.throws(()=>C.validate({vectorOffsets:[bad]}));
+assert.throws(()=>C.validate({vectorOffsets:[moved.vectorOffsets[0],moved.vectorOffsets[0]]}));
+assert.equal(C.validate({vectorEdits:[edit]}).vectorOffsets.length,0);
+console.log("Arraste vetorial com curvas intactas, escopo por modelo/giro, animação e JSON aprovados.");

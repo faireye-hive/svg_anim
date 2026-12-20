@@ -2,7 +2,7 @@
 "use strict";
 const storageKey="svg-studio-vector-draft-v1";
 C.readVectorDraft=()=>{try{const raw=globalThis.localStorage.getItem(storageKey);return raw?C.validate(JSON.parse(raw)):null;}catch(_){return null;}};
-C.writeVectorDraft=s=>{try{if(s&&s.vectorEdits.length)globalThis.localStorage.setItem(storageKey,JSON.stringify(s));else globalThis.localStorage.removeItem(storageKey);return true;}catch(_){return false;}};
+C.writeVectorDraft=s=>{try{if(s&&(s.vectorEdits.length||s.vectorOffsets.length))globalThis.localStorage.setItem(storageKey,JSON.stringify(s));else globalThis.localStorage.removeItem(storageKey);return true;}catch(_){return false;}};
 C.bindVectorEditor=(engine,$,update)=>{
  const G=C.vectorGeometry,parts=C.vectorParts,ns="http://www.w3.org/2000/svg";
  const stage=$("vector-stage"),panel=$("vector-workspace"),main=$("studio-workspace"),partSelect=$("vector-part"),pathSelect=$("vector-path");
@@ -57,12 +57,59 @@ C.bindVectorEditor=(engine,$,update)=>{
  const eventPoint=e=>({x:e.clientX,y:e.clientY});
  const rootPoint=e=>screenTo(eventPoint(e),scene);
  const selected=()=>entries.find(e=>e.key===selection);
+ function cancelDrag(){
+   if(!drag)return;
+   const d=drag;drag=null;delete stage.dataset.dragging;
+   if(stage.hasPointerCapture(d.pointerId))stage.releasePointerCapture(d.pointerId);
+   if(d.type==="part"||d.type==="point")render();
+ }
+ function selectedBounds(){
+   if(el("hide-character").checked)return null;
+   const corners=[];
+   for(const layer of parts[part].layers){
+     const g=group(scene,layer);
+     if(!g?.childElementCount)continue;
+     const b=g.getBBox(),m=matrix(g,scene);
+     if(!b.width&&!b.height)continue;
+     for(const x of [b.x,b.x+b.width])for(const y of [b.y,b.y+b.height])
+       corners.push(transform({x,y},m));
+   }
+   if(!corners.length)return null;
+   const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),pad=pointRadius()*1.6;
+   const x=Math.min(...xs)-pad,y=Math.min(...ys)-pad;
+   return {x,y,width:Math.max(...xs)-x+pad,height:Math.max(...ys)-y+pad};
+ }
+ function beginDrag(e,details){
+   drag={...details,pointerId:e.pointerId};
+   stage.setPointerCapture(e.pointerId);
+ }
+ function partDelta(d,e){
+   if(Math.hypot(e.clientX-d.screen.x,e.clientY-d.screen.y)<3)return {x:0,y:0};
+   const next=transform(eventPoint(e),d.inverse);
+   return {x:next.x-d.start.x,y:next.y-d.start.y};
+ }
+ function previewPart(d,e){
+   const {x,y}=partDelta(d,e);
+   const offsets=new Map(C.translateVectorPart(d.part,state(),x,y).map(e=>[e.scope,e]));
+   for(const [layer,g] of d.groups){
+     const pos=offsets.get(C.vectorOffsetScope(layer,state()));
+     if(pos)g.setAttribute("transform",`translate(${pos.x} ${pos.y})`);
+     else g.removeAttribute("transform");
+   }
+   drawOverlay();
+ }
+ function movePart(dx,dy){
+   if(!dx&&!dy)return false;
+   const vectorOffsets=C.translateVectorPart(part,state(),dx,dy);
+   if(JSON.stringify(vectorOffsets)===JSON.stringify(state().vectorOffsets))return false;
+   return commit({vectorOffsets});
+ }
  function setMode(next){
-   mode=next;stage.dataset.mode=mode;
+   cancelDrag();mode=next;stage.dataset.mode=mode;
    if(next!=="draw"){nodes=[];hover=null;}
-   for(const name of ["select","draw","insert","pan"])el(name).setAttribute("aria-pressed",String(name===next));
-   hint(next==="pan"?"Arraste a tela para mover a área visível.":next==="draw"?"Clique para criar pontos. Arraste ao criar um ponto para formar uma curva. Enter ou Concluir linha termina.":next==="insert"?"Clique perto da linha selecionada para inserir um ponto.":"Selecione uma linha e arraste seus pontos ou alças.");
-   buttons();drawOverlay();if(next==="draw"||next==="insert"||next==="pan")stage.focus();
+   for(const name of ["select","move","draw","insert","pan"])el(name).setAttribute("aria-pressed",String(name===next));
+   hint(next==="pan"?"Arraste a tela para mover a área visível.":next==="draw"?"Clique para criar pontos. Arraste ao criar um ponto para formar uma curva. Enter ou Concluir linha termina.":next==="insert"?"Clique perto da linha selecionada para inserir um ponto.":next==="move"?"Arraste a moldura para mover a peça inteira. Setas movem aos poucos.":"Clique numa linha da peça atual para editar pontos. Use a lista para trocar de peça.");
+   buttons();drawOverlay();if(next==="draw"||next==="insert"||next==="pan"||next==="move")stage.focus();
  }
  function buttons(){
    el("undo").disabled=!undo.length;el("redo").disabled=!redo.length;
@@ -125,8 +172,14 @@ C.bindVectorEditor=(engine,$,update)=>{
    const dot=(p,attrs={})=>append("circle",{cx:p.x,cy:p.y,r,fill:"#fff",stroke:"#345baf","stroke-width":stroke,...attrs});
    if(el("hide-character").checked){
      for(const p of scene.querySelectorAll("[data-vector-added]")){
-       const copy=p.cloneNode(true);copy.setAttribute("pointer-events","none");overlay.appendChild(copy);
+       const copy=p.cloneNode(true),m=matrix(p,scene);copy.setAttribute("transform","matrix("+[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")+")");copy.setAttribute("pointer-events","none");overlay.appendChild(copy);
      }
+   }
+   if(mode==="move"){
+     const bounds=selectedBounds();
+     if(bounds)append("rect",{...bounds,"data-move-frame":"",fill:"#5075ce","fill-opacity":".07",
+       stroke:"#345baf","stroke-width":stroke*1.4,"stroke-dasharray":r+" "+r*.65,rx:r*.6,"pointer-events":"all"});
+     return;
    }
    const entry=selected();
    if(mode!=="draw"&&entry){
@@ -152,12 +205,13 @@ C.bindVectorEditor=(engine,$,update)=>{
      }
    }
  }
+ const snapshot=()=>clone({vectorEdits:state().vectorEdits,vectorOffsets:state().vectorOffsets});
  function remember(){
-   undo.push(clone(state().vectorEdits));if(undo.length>100)undo.shift();redo=[];
+   undo.push(snapshot());if(undo.length>100)undo.shift();redo=[];
  }
  function commit(edits,history=true){
    if(history)remember();
-   try{update({vectorEdits:edits});}catch(e){if(history)undo.pop();hint(e.message);return false;}
+   try{update(Array.isArray(edits)?{vectorEdits:edits}:edits);}catch(e){if(history)undo.pop();hint(e.message);return false;}
    const saved=C.writeVectorDraft(state());render();
    if(!saved)hint("Alterações aplicadas. Salve o projeto JSON para guardá-las.");
    return true;
@@ -183,7 +237,9 @@ C.bindVectorEditor=(engine,$,update)=>{
  function finish(closed=false){
    if(mode!=="draw"||nodes.length<2)return;
    closed=closed||el("fill-enabled").checked;
-   const d=G.fromNodes(nodes,closed),layer=layerFor(part),id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   const layer=layerFor(part),offset=C.vectorOffset(layer,state());
+   const localNodes=offset?nodes.map(n=>({...n,x:n.x-offset.x,y:n.y-offset.y})):nodes;
+   const d=G.fromNodes(localNodes,closed),id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
    const item={layer,scope:C.vectorScope(layer,state()),added:id,part,d,stroke:el("stroke").value,
      fill:closed&&el("fill-enabled").checked?el("fill").value:"none",width:Math.max(0,Math.min(30,Number(el("width").value)||0))};
    selection="a:"+id;nodes=[];setMode("select");commit([...state().vectorEdits,item]);selectEntry(selection);hint("Linha criada.");
@@ -192,7 +248,7 @@ C.bindVectorEditor=(engine,$,update)=>{
    open=true;main.hidden=true;panel.hidden=false;render();setMode("select");stage.focus();
  }
  function closeEditor(){
-   open=false;panel.hidden=true;main.hidden=false;drag=null;nodes=[];scene=null;overlay=null;
+   cancelDrag();open=false;panel.hidden=true;main.hidden=false;nodes=[];scene=null;overlay=null;
    C.writeVectorDraft(state());$("vector-open").focus();
  }
  $("vector-open").addEventListener("click",openEditor);el("close").addEventListener("click",closeEditor);
@@ -200,19 +256,23 @@ C.bindVectorEditor=(engine,$,update)=>{
    const o=document.createElement("option");o.value=key;o.textContent=value.label;partSelect.appendChild(o);
  }
  partSelect.value=part;
- partSelect.addEventListener("change",()=>{part=partSelect.value;selection="";activeAnchor=null;setMode("select");render();});
+ partSelect.addEventListener("change",()=>{
+   cancelDrag();part=partSelect.value;selection="";activeAnchor=null;
+   setMode(mode==="move"?"move":"select");render();
+ });
  pathSelect.addEventListener("change",()=>selectEntry(pathSelect.value));
  el("select").addEventListener("click",()=>setMode("select"));
+ el("move").addEventListener("click",()=>setMode("move"));
  el("pan").addEventListener("click",()=>setMode("pan"));
  el("zoom").addEventListener("input",()=>{view.zoom=Number(el("zoom").value)/100;applyView();});
  el("zoom-reset").addEventListener("click",()=>{view={zoom:1,dx:0,dy:0};el("zoom").value="100";applyView();});
  el("draw").addEventListener("click",()=>setMode("draw"));
  el("insert").addEventListener("click",()=>setMode("insert"));
  el("finish").addEventListener("click",()=>finish());
- el("cancel").addEventListener("click",()=>{drag=null;setMode("select");});
- el("yaw").addEventListener("input",()=>{selection="";activeAnchor=null;update({headYaw:Number(el("yaw").value)});render();});
+ el("cancel").addEventListener("click",()=>setMode("select"));
+ el("yaw").addEventListener("input",()=>{cancelDrag();selection="";activeAnchor=null;update({headYaw:Number(el("yaw").value)});render();});
  for(const id of ["ref-opacity","ref-scale","ref-x","ref-y","ref-mirror","hide-character","focus-part"])
-   el(id).addEventListener("input",render);
+   el(id).addEventListener("input",()=>{cancelDrag();render();});
  el("load-reference-view").addEventListener("click",()=>{
    const view=el("reference-view").value,url=C.referenceViews?.[view];
    if(!url){hint("Escolha uma vista da folha.");return;}
@@ -236,10 +296,10 @@ C.bindVectorEditor=(engine,$,update)=>{
  });
  el("clear-reference").addEventListener("click",()=>{reference=null;refSize=null;el("reference-view").value="";render();});
  el("undo").addEventListener("click",()=>{
-   if(!undo.length)return;redo.push(clone(state().vectorEdits));selection="";activeAnchor=null;setMode("select");commit(undo.pop(),false);
+   if(!undo.length)return;redo.push(snapshot());selection="";activeAnchor=null;setMode("select");commit(undo.pop(),false);
  });
  el("redo").addEventListener("click",()=>{
-   if(!redo.length)return;undo.push(clone(state().vectorEdits));selection="";activeAnchor=null;setMode("select");commit(redo.pop(),false);
+   if(!redo.length)return;undo.push(snapshot());selection="";activeAnchor=null;setMode("select");commit(redo.pop(),false);
  });
  el("delete-path").addEventListener("click",()=>{
    const e=selected();if(!e)return;
@@ -261,11 +321,17 @@ C.bindVectorEditor=(engine,$,update)=>{
    const a=document.createElement("a");a.href=url;a.download="personagem-editado.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  });
  stage.addEventListener("pointerdown",e=>{
-   if(!open||!scene||e.button!==0)return;
+   if(!open||!scene||drag||e.button!==0)return;
    const handle=e.target.closest?.("[data-handle]");
+   if(mode==="move"){
+     if(!e.target.closest?.("[data-move-frame]"))return;
+     e.preventDefault();stage.focus();
+     const groups=new Map(parts[part].layers.map(layer=>[layer,group(scene,layer)]).filter(([,g])=>g));
+     beginDrag(e,{type:"part",part,groups,screen:eventPoint(e),start:rootPoint(e),inverse:scene.getScreenCTM().inverse()});
+     stage.dataset.dragging="";return;
+   }
    if(mode==="pan"){
-     drag={type:"pan",start:rootPoint(e),inverse:scene.getScreenCTM().inverse(),dx:view.dx,dy:view.dy};
-     stage.setPointerCapture(e.pointerId);return;
+     beginDrag(e,{type:"pan",start:rootPoint(e),inverse:scene.getScreenCTM().inverse(),dx:view.dx,dy:view.dy});return;
    }
    if(mode==="draw"){
      if(e.detail>1)return;
@@ -274,7 +340,7 @@ C.bindVectorEditor=(engine,$,update)=>{
        const m=scene.getScreenCTM(),first=transform(nodes[0],m);
        if(Math.hypot(first.x-e.clientX,first.y-e.clientY)<12){finish(true);return;}
      }
-     nodes.push({...p,dx:0,dy:0});drag={type:"new",start:p};stage.setPointerCapture(e.pointerId);
+     nodes.push({...p,dx:0,dy:0});beginDrag(e,{type:"new",start:p});
      buttons();drawOverlay();return;
    }
    const entry=selected();
@@ -287,19 +353,21 @@ C.bindVectorEditor=(engine,$,update)=>{
    if(handle&&entry){
      const [ci,pi]=handle.getAttribute("data-handle").split(":").map(Number),cmds=G.parse(entry.path.getAttribute("d"));
      activeAnchor=pi===cmds[ci].points.length-1?ci:null;
-     drag={type:"point",entry,cmds,ci,pi};stage.setPointerCapture(e.pointerId);buttons();drawOverlay();return;
+     beginDrag(e,{type:"point",entry,cmds,ci,pi});buttons();drawOverlay();return;
    }
    const path=e.target.closest?.("path"),g=path?.closest("[data-component]");
    if(path&&g){
      const layer=g.getAttribute("data-component"),added=path.getAttribute("data-vector-added"),index=allPaths(g).indexOf(path);
+     if(el("lock-part").checked&&!parts[part].layers.includes(layer))return;
      let nextPart=part;
      if(!parts[part].layers.includes(layer))nextPart=Object.keys(parts).find(k=>parts[k].layers.includes(layer))||part;
      if(nextPart!==part){part=nextPart;partSelect.value=part;selection=keyOf(layer,index,added);if(el("focus-part").checked){render();}else listPaths();}
      selectEntry(keyOf(layer,index,added));
-   }else{selection="";activeAnchor=null;selectEntry("");}
+   }else if(!el("lock-part").checked)selectEntry("");
  });
  stage.addEventListener("pointermove",e=>{
-   if(!scene)return;
+   if(!scene||(drag&&drag.pointerId!==e.pointerId))return;
+   if(drag?.type==="part"){previewPart(drag,e);return;}
    if(drag?.type==="pan"){
      const p=transform(eventPoint(e),drag.inverse);
      view.dx=drag.dx+drag.start.x-p.x;view.dy=drag.dy+drag.start.y-p.y;applyView();return;
@@ -316,8 +384,8 @@ C.bindVectorEditor=(engine,$,update)=>{
    if(mode==="draw"&&nodes.length){hover=rootPoint(e);drawOverlay();}
  });
  function endDrag(e,cancel=false){
-   if(!drag)return;
-   const d=drag;drag=null;
+   if(!drag||drag.pointerId!==e.pointerId)return;
+   const d=drag;drag=null;delete stage.dataset.dragging;
    // Pointer moves may be coalesced or arrive after scrolling. Use the final
    // pointer position for a new node's handle, including a plain click.
    if(d.type==="new"&&!cancel&&scene&&nodes.length){
@@ -325,17 +393,27 @@ C.bindVectorEditor=(engine,$,update)=>{
      n.dx=Math.hypot(dx,dy)>2?dx:0;n.dy=Math.hypot(dx,dy)>2?dy:0;drawOverlay();
    }
    if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+   if(d.type==="part"){
+     if(cancel){render();return;}
+     const {x,y}=partDelta(d,e);
+     if(!movePart(x,y))render();
+   }
    if(d.type==="point"){
      if(cancel){render();return;}
      commit(replaceEdit(d.entry,G.serialize(d.cmds)));
    }
  }
  stage.addEventListener("pointerup",e=>endDrag(e));stage.addEventListener("pointercancel",e=>endDrag(e,true));
+ stage.addEventListener("lostpointercapture",e=>endDrag(e,true));
  stage.addEventListener("dblclick",e=>{if(mode==="draw"){e.preventDefault();finish();}});
  document.addEventListener("keydown",e=>{
    if(!open||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))return;
    if(e.key==="Enter"&&mode==="draw"){e.preventDefault();finish();}
-   if(e.key==="Escape"){drag=null;setMode("select");}
+   if(e.key==="Escape")setMode("select");
+   const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+   if(mode==="move"&&e.target===stage&&!drag&&Object.hasOwn(arrows,e.key)&&selectedBounds()){
+     e.preventDefault();const step=e.shiftKey?10:1,[dx,dy]=arrows[e.key];movePart(dx*step,dy*step);
+   }
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();el(e.shiftKey?"redo":"undo").click();}
    if((e.key==="Delete"||e.key==="Backspace")&&activeAnchor!==null){e.preventDefault();el("delete-point").click();}
  });
