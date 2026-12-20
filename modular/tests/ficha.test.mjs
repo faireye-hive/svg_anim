@@ -30,9 +30,9 @@ assert.notEqual(group(C.renderSVG({...state,gaze:"left"}),"eyes"),group(portrait
 assert.notEqual(group(C.renderSVG({...state,viseme:"a"}),"mouth"),group(portrait,"mouth"));
 assert.match(C.renderSVG({...state,headTilt:10}),/rotate\(10 204 357\)/);
 assert.match(C.renderSVG({...state,clothing:"sailor"}),/data-component="clothing"/);
-for(const yaw of [-90,-45,0,45,90]){
+for(const yaw of [-90,-45,-30,0,30,45,90]){
  const turned=C.validate({...state,headYaw:yaw});
- assert.equal(C.fichaShowingFallback(turned),yaw!==0);
+ assert.equal(C.fichaShowingFallback(turned),yaw!==0&&yaw!==-30);
  assert.equal(turned.eyeStyle,"ficha");
  assert.match(C.renderSVG(turned),new RegExp('data-component="'+(yaw?"turned-ear":"ears")+'"'));
 }
@@ -48,3 +48,24 @@ assert.match(engine.exportSVG(),/d="M1 1L2 1L2 2Z"/);
 engine.update({faceStyle:"original"});assert.doesNotMatch(engine.exportSVG(),/d="M1 1L2 1L2 2Z"/);
 engine.update({faceStyle:"ficha"});assert.match(engine.exportSVG(),/d="M1 1L2 1L2 2Z"/);
 console.log("Peças independentes, cores, fala, piscada, giro, migração do JSON e edições vetoriais aprovados.");
+
+const left={...state,headYaw:-30};
+const leftSVG=C.renderSVG(left,"view-left-");
+const marks=svg=>(svg.match(/data-ficha-pose="left30"/g)||[]).length;
+assert.equal(marks(leftSVG),9);
+assert.equal(marks(C.renderSVG({...left,headYaw:30})),0);
+assert.equal(marks(C.renderSVG({...left,eyesClosed:true})),8);
+assert.equal(marks(C.renderSVG({...left,viseme:"a"})),8);
+assert.equal(marks(C.renderSVG({...left,clothing:"sailor"})),8);
+assert.equal(marks(C.renderSVG({...left,headTilt:12})),8);
+for(const field of Object.keys(fields)){
+  const basic=C.renderSVG({headYaw:-30,[field]:"ficha",expression:"neutral"},"detail-left-");
+  assert.equal(marks(basic),field==="hairStyle"?2:1);
+}
+const internal=new Set([...leftSVG.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
+for(const [,ref] of leftSVG.matchAll(/url\(#([^)]+)\)/g))assert.ok(internal.has(ref),ref);
+assert.doesNotMatch(leftSVG,/ id="(?:p30|v30)-|<image\b|href=|<script\b/);
+assert.ok(leftSVG.includes('view-left-p30-'));
+assert.doesNotMatch(C.renderSVG(left,"other-left-"),/id="view-left-/);
+assert.equal(C.validate(JSON.parse(new C.CharacterEngine({},left).exportJSON())).headYaw,-30);
+console.log("A pose autoral de 30° E. tem nove camadas próprias, sem interferir nos modelos clássicos.");

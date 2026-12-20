@@ -41,15 +41,19 @@ assert.ok(C.renderSVG({headYaw:90}).includes(C.userProfileData.faceRibbon),"perf
 // must not let a shrunken skull pass this regression.
 function faceBox(yaw,faceStyle){
  const svg=C.renderSVG({headYaw:yaw,faceStyle,hairStyle:"bald"});
- const layer=svg.split('data-component="face">')[1],d=layer.match(/<path d="([^"]+)"/);
+ const layer=svg.split('data-component="face">')[1],d=layer.match(/<path\b[^>]*?\sd="([^"]+)"/);
  assert.ok(d);
- const ops=[...layer.slice(0,d.index).matchAll(/(scale|translate)\(([^)]+)\)/g)]
+ const ops=[...layer.slice(0,d.index).matchAll(/(matrix|scale|translate)\(([^)]+)\)/g)]
    .map(([,op,n])=>[op,n.trim().split(/[ ,]+/).map(Number)]).reverse();
  const pts=[];
  for(const seg of C.vectorGeometry.segments(C.vectorGeometry.parse(d[1])))
    for(let j=0;j<=8;j++){
     let {x,y}=C.vectorGeometry.pointAt(seg,j/8);
-    for(const [op,[a,b]] of ops){if(op==="scale"){x*=a;y*=b??a;}else{x+=a;y+=b??0;}}
+    for(const [op,[a,b,c,d,e,f]] of ops){
+     if(op==="matrix")[x,y]=[a*x+c*y+e,b*x+d*y+f];
+     else if(op==="scale"){x*=a;y*=b??a;}
+     else{x+=a;y+=b??0;}
+    }
     pts.push([x,y]);
    }
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
@@ -62,7 +66,10 @@ for(const style of C.choices.faceStyle){
    const b=faceBox(a,style),left=faceBox(-a,style);
    assert.ok((b.b-b.t)/(front.b-front.t)>.94,"head lost height: "+style+" at "+a);
    assert.ok((b.r-b.l)/(front.r-front.l)>.91,"skull collapsed: "+style+" at "+a);
-   assert.ok(Math.abs(left.l+b.r-408)<.05&&Math.abs(left.r+b.l-408)<.05,"yaw symmetry");
+   if(style==="ficha"&&a===30){
+     assert.ok((left.b-left.t)/(front.b-front.t)>.94,"hand-drawn 30° preserves skull height");
+     assert.ok(left.l>65&&left.r<325,"hand-drawn 30° face registered to the studio");
+   }else assert.ok(Math.abs(left.l+b.r-408)<.05&&Math.abs(left.r+b.l-408)<.05,"yaw symmetry for existing or fallback views");
    if(prev&&a-prev.a===1) for(const k of ["l","r","t","b"])
      assert.ok(Math.abs(b[k]-prev.b[k])<5,"silhouette popped at "+a+"°");
    prev={a,b};

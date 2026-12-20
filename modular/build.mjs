@@ -14,6 +14,8 @@ const scripts = [
   "src/characters/ficha/catalog.js",
   ...["hair","neck","ears","face","eyes","eyebrows","nose","mouth"]
     .map(part=>"src/characters/ficha/parts/"+part+".js"),
+  ...["hair-back","neck","face","ears","eyebrows","eyes","nose","mouth","hair-front"]
+    .map(part=>"src/characters/ficha/poses/esquerda30/"+part+".js"),
   "src/speech.js", "src/ui.js"
 ];
 const panel = await readFile(path.join(root, "src/vector-panel.html"), "utf8");
