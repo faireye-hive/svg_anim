@@ -77,6 +77,12 @@ function validate(list){
    }
    for(const k of ["stroke","fill"]){if(e[k]!==undefined){if(!color(e[k]))throw new TypeError("Cor vetorial inválida.");out[k]=e[k];}}
    if(e.width!==undefined){if(!Number.isFinite(e.width)||e.width<0||e.width>30)throw new TypeError("Espessura inválida.");out.width=e.width;}
+   if(e.offset!==undefined){
+     const o=e.offset;
+     if(!o||![o.x,o.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))
+       throw new TypeError("Posição da linha inválida.");
+     if(o.x||o.y)out.offset={x:o.x,y:o.y};
+   }
    return out;
  });
 }
@@ -85,6 +91,9 @@ function setAttr(tag,key,value){
  const re=new RegExp('\\s'+key+'\\s*=\\s*(["\\\'])[\\s\\S]*?\\1');
  if(re.test(tag))return tag.replace(re,' '+key+'="'+value+'"');
  return tag.replace(/\s*\/?>$/,m=>' '+key+'="'+value+'"'+m);
+}
+function pathTransform(base,x,y){
+ return [base,x||y?`translate(${x} ${y})`:""].filter(Boolean).join(" ");
 }
 function apply(layer,s,markup){
  const edits=(s.vectorEdits||[]).filter(e=>e.layer===layer&&e.scope===scope(layer,s));
@@ -98,9 +107,10 @@ function apply(layer,s,markup){
    if(e.stroke!==undefined)tag=setAttr(tag,"stroke",e.stroke);
    if(e.fill!==undefined)tag=setAttr(tag,"fill",e.fill);
    if(e.width!==undefined)tag=setAttr(tag,"stroke-width",e.width);
+   if(e.offset)tag=setAttr(tag,"transform",pathTransform(attr(tag,"transform"),e.offset.x,e.offset.y));
    return tag;
  });
- return out+edits.filter(e=>e.added!==undefined).map(e=>`<path data-vector-added="${e.added}" d="${e.d}" fill="${e.fill||"none"}" stroke="${e.stroke||"#242128"}" stroke-width="${e.width??2}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+ return out+edits.filter(e=>e.added!==undefined).map(e=>`<path data-vector-added="${e.added}" d="${e.d}" fill="${e.fill||"none"}" stroke="${e.stroke||"#242128"}" stroke-width="${e.width??2}" stroke-linecap="round" stroke-linejoin="round"${e.offset?` transform="${pathTransform(null,e.offset.x,e.offset.y)}"`:""}/>`).join("");
 }
-Object.assign(C,{vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply,vectorOffset:offset,vectorOffsetScope:offsetScope,validateVectorOffsets:validateOffsets,translateVectorPart:translatePart});
+Object.assign(C,{vectorPathTransform:pathTransform,vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply,vectorOffset:offset,vectorOffsetScope:offsetScope,validateVectorOffsets:validateOffsets,translateVectorPart:translatePart});
 })(globalThis.SVGCharacter);

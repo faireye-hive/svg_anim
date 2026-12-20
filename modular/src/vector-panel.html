@@ -28,10 +28,12 @@
       <section>
         <h3>Parte do corpo</h3>
         <label>Parte<select id="vector-part"></select></label>
-        <label>Linha existente<select id="vector-path"></select></label>
+        <label>Linha existente<select id="vector-path" aria-describedby="vector-selection-count"></select></label>
+        <label class="check"><input id="vector-add-lines" type="checkbox"> Adicionar ou remover linhas pela lista</label>
+        <p id="vector-selection-count" class="vector-note" aria-live="polite"></p>
         <label class="check"><input id="vector-lock-part" type="checkbox" checked> Manter esta peça selecionada</label>
         <label class="check"><input id="vector-focus-part" type="checkbox"> Destacar apenas esta parte</label>
-        <p class="vector-note">Com a seleção travada, use esta lista para trocar de peça. Em Mover peça, arraste a moldura inteira. Pescoço e ombros podem compartilhar um contorno.</p>
+        <p class="vector-note">Em Editar pontos, use Shift + clique ou a lista para selecionar várias linhas da peça. Arraste uma linha marcada para mover só a seleção. Mover peça desloca a peça inteira.</p>
         <label>Giro do rosto <output id="vector-yaw-value">0°</output><input id="vector-yaw" type="range" min="-90" max="90" step="5" value="0"></label>
       </section>
       <section>

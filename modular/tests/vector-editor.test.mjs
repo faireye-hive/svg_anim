@@ -65,3 +65,23 @@ for(const bad of [{...moved.vectorOffsets[0],x:Infinity},{...moved.vectorOffsets
 assert.throws(()=>C.validate({vectorOffsets:[moved.vectorOffsets[0],moved.vectorOffsets[0]]}));
 assert.equal(C.validate({vectorEdits:[edit]}).vectorOffsets.length,0);
 console.log("Arraste vetorial com curvas intactas, escopo por modelo/giro, animação e JSON aprovados.");
+
+const withMovedLines=C.validate({vectorEdits:[
+ {...edit,d:original,offset:{x:3.5,y:-2}},
+ {...added,offset:{x:-6,y:1.25}}
+]});
+const movedLinesSVG=C.renderSVG(withMovedLines);
+assert.match(movedLinesSVG,/data-vector-added="vtest1"[^>]+transform="translate\(-6 1\.25\)"/);
+assert.ok(movedLinesSVG.includes('d="'+original+'"'));
+assert.match(movedLinesSVG,/stroke="#123456"[^>]+transform="translate\(3\.5 -2\)"/);
+const posedLinesSVG=C.renderSVG({...withMovedLines,headYaw:30});
+assert.doesNotMatch(posedLinesSVG,/translate\((3\.5 -2|-6 1\.25)\)/);
+assert.equal(C.renderSVG(JSON.parse(new C.CharacterEngine({},withMovedLines).exportJSON())),movedLinesSVG);
+assert.equal(C.vectorPathTransform("scale(.5) rotate(7)",3.5,-2),"scale(.5) rotate(7) translate(3.5 -2)");
+const source='<path d="M0 0 L1 1" transform="rotate(15)"/><path d="M1 1 L2 2"/>';
+assert.equal(C.applyVectorEdits("face",{...s,vectorEdits:[{...edit,original:C.vectorHash("M0 0 L1 1"),d:"M0 0 L1 1",stroke:undefined,width:undefined,offset:{x:3.5,y:-2}}]},source),
+ '<path d="M0 0 L1 1" transform="rotate(15) translate(3.5 -2)"/><path d="M1 1 L2 2"/>');
+for(const offset of [null,{x:"5",y:3},{x:2,y:Infinity},{x:1e9,y:0}])
+ assert.throws(()=>C.validate({vectorEdits:[{...edit,offset}]}));
+assert.equal(C.validate({vectorEdits:[{...edit,offset:{x:0,y:0}}]}).vectorEdits[0].offset,undefined);
+console.log("Posições individuais validadas, com curvas, estilos, ordem de transformações e escopo preservados.");
