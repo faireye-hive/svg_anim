@@ -53,6 +53,14 @@ const left={...state,headYaw:-30};
 const leftSVG=C.renderSVG(left,"view-left-");
 const marks=svg=>(svg.match(/data-ficha-pose="left30"/g)||[]).length;
 assert.equal(marks(leftSVG),7);
+// The supplied pose already encodes the perspective. Every visible part must
+// share the same registration with one uniform scale, including mixed styles.
+const fit30=svg=>[...svg.matchAll(/data-ficha-pose="left30" transform="([^"]+)"/g)].map(([,transform])=>transform);
+const registration=fit30(leftSVG);
+assert.equal(registration.length,7);
+assert.equal(new Set(registration).size,1);
+assert.match(registration[0],/^translate\([0-9.]+ [0-9.]+\) scale\([0-9.]+\)$/);
+
 assert.equal(marks(C.renderSVG({...left,headYaw:30})),0);
 assert.equal(marks(C.renderSVG({...left,eyesClosed:true})),6);
 assert.equal(marks(C.renderSVG({...left,viseme:"a"})),6);
@@ -61,6 +69,7 @@ assert.equal(marks(C.renderSVG({...left,headTilt:12})),6);
 for(const field of Object.keys(fields)){
   const basic=C.renderSVG({headYaw:-30,[field]:"ficha",expression:"neutral"},"detail-left-");
   assert.equal(marks(basic),field==="noseStyle"?0:1);
+  for(const transform of fit30(basic))assert.equal(transform,registration[0],field);
 }
 const internal=new Set([...leftSVG.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
 for(const [,ref] of leftSVG.matchAll(/url\(#([^)]+)\)/g))assert.ok(internal.has(ref),ref);
