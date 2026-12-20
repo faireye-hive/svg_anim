@@ -84,7 +84,7 @@
     });
   }
   const posePresets=[
-    ["pose-left-profile",-90],["pose-left-three",-45],["pose-front",0],
+    ["pose-left-profile",-90],["pose-left-three",-45],["pose-left-30",-30],["pose-front",0],
     ["pose-right-three",45],["pose-right-profile",90]
   ];
   if($("head-yaw")){

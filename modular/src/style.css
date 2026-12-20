@@ -142,7 +142,8 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 .pose-slider { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--ink); font-weight:650; margin-top:10px; }
 .pose-slider output { color:var(--accent); min-width:34px; text-align:right; font-weight:750; font-variant-numeric:tabular-nums; }
 .head-pose input[type=range] { width:100%; margin:9px 0 5px; accent-color:var(--accent); min-height:22px; cursor:pointer; }
-.pose-presets { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:4px 0 12px; }
+.pose-presets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin:4px 0 12px; }
+@media (max-width: 540px) { .pose-presets { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 .pose-preset { min-height:34px; border-radius:7px; border:1px solid var(--line); padding:5px 2px; font-size:12px; font-weight:650; color:var(--muted); background:#fff; }
 .pose-preset[aria-pressed=true] { color:var(--accent); border-color:var(--accent); background:var(--accent-light); }
 .pose-preset:hover { border-color:var(--accent); }

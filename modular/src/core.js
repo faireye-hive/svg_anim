@@ -97,7 +97,7 @@
     const content = layers.map(([id, part]) => {
       const rendered = C.variant ? C.variant(id, s, part.renderer) : part.renderer(s);
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
-      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))"/g, (_, name) => 'id="'+prefix+name+'"');
+      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)"/g, (_, name) => 'id="'+prefix+name+'"');
       if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
       return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
     }).filter(Boolean).join("\n");

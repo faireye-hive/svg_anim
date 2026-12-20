@@ -150,7 +150,8 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 .pose-slider { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--ink); font-weight:650; margin-top:10px; }
 .pose-slider output { color:var(--accent); min-width:34px; text-align:right; font-weight:750; font-variant-numeric:tabular-nums; }
 .head-pose input[type=range] { width:100%; margin:9px 0 5px; accent-color:var(--accent); min-height:22px; cursor:pointer; }
-.pose-presets { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:4px 0 12px; }
+.pose-presets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin:4px 0 12px; }
+@media (max-width: 540px) { .pose-presets { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 .pose-preset { min-height:34px; border-radius:7px; border:1px solid var(--line); padding:5px 2px; font-size:12px; font-weight:650; color:var(--muted); background:#fff; }
 .pose-preset[aria-pressed=true] { color:var(--accent); border-color:var(--accent); background:var(--accent-light); }
 .pose-preset:hover { border-color:var(--accent); }
@@ -234,6 +235,7 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
         <div class="pose-presets" role="group" aria-label="Vistas predefinidas">
           <button type="button" id="pose-left-profile" class="pose-preset" aria-label="Perfil esquerdo, 90 graus">Perfil E.</button>
           <button type="button" id="pose-left-three" class="pose-preset" aria-label="Três quartos à esquerda, 45 graus">¾ E.</button>
+          <button type="button" id="pose-left-30" class="pose-preset" aria-label="Vista de 30 graus à esquerda">30° E.</button>
           <button type="button" id="pose-front" class="pose-preset" aria-label="Vista frontal">Frente</button>
           <button type="button" id="pose-right-three" class="pose-preset" aria-label="Três quartos à direita, 45 graus">¾ D.</button>
           <button type="button" id="pose-right-profile" class="pose-preset" aria-label="Perfil direito, 90 graus">Perfil D.</button>
@@ -254,7 +256,7 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
           <svg class="icon"><use href="#i-reset"/></svg>
         </button>
       </div>
-      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><p id="ficha-pose-hint" class="ficha-pose-hint" hidden>As peças da ficha têm desenho de frente. Neste ângulo, o estúdio usa as peças laterais equivalentes.</p><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><p id="ficha-pose-hint" class="ficha-pose-hint" hidden>As peças da ficha têm desenho de frente e a 30° E. Neste ângulo, o estúdio usa as peças equivalentes.</p><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
       <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
       <fieldset class="control-section">
         <legend>Penteado</legend>
@@ -452,7 +454,7 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
     const content = layers.map(([id, part]) => {
       const rendered = C.variant ? C.variant(id, s, part.renderer) : part.renderer(s);
       const edited = C.applyVectorEdits ? C.applyVectorEdits(id, s, rendered) : rendered;
-      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile))"/g, (_, name) => 'id="'+prefix+name+'"');
+      const body = edited.replace(/url\(#(irisGrad|hatch|cheekHatch|eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)\)/g, (_, name) => "url(#" + prefix + name + ")").replace(/id="(eye-clip-[01]|hair-front-grad|hair-rear-grad|hair-rear-clip|wardrobe-fabric|turn-hair-grad|turn-hair-rear-grad|side-eye-clip|styled-eye-(?:[01]|side|profile)|(?:p30|v30)-[a-z0-9-]+)"/g, (_, name) => 'id="'+prefix+name+'"');
       if(["clothing","turned-neck","turned-ear"].includes(id)&&!body)return "";
       return `<g id="${prefix}${id}" data-component="${id}">${body}</g>`;
     }).filter(Boolean).join("\n");
@@ -2691,6 +2693,8 @@ C.referenceViews.user="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ori
 (function(C){
 "use strict";
 const parts=C.fichaParts=Object.create(null);
+const left30=C.fichaLeft30=Object.create(null);
+const hasLeft30=s=>s.headYaw===-30;
 const keys={
  "hair-back":"hairStyle","hair-front":"hairStyle",
  face:"faceStyle",eyes:"eyeStyle",eyebrows:"browStyle",nose:"noseStyle",mouth:"mouthStyle",ears:"earStyle",neck:"neckStyle"
@@ -2701,34 +2705,70 @@ const details={
 };
 const fallback={hairStyle:"bob",faceStyle:"soft",eyeStyle:"almond",browStyle:"soft",noseStyle:"delicate",mouthStyle:"thin",earStyle:"small",neckStyle:"slender"};
 C.hasFichaParts=s=>Object.keys(fallback).some(k=>s[k]==="ficha");
-C.fichaShowingFallback=s=>C.hasFichaParts(s)&&s.headYaw!==0;
+C.fichaShowingFallback=s=>C.hasFichaParts(s)&&s.headYaw!==0&&!hasLeft30(s);
 function substitutes(s){
  const next={...s};
  for(const [key,style] of Object.entries(fallback))if(s[key]==="ficha")next[key]=style;
  return next;
 }
 const prior=C.variant, priorBody=C.bodyCanvas;
-C.bodyCanvas=s=>s.neckStyle==="ficha"&&!s.headYaw?priorBody({...s,neckStyle:"original"}):priorBody(s.neckStyle==="ficha"?{...s,neckStyle:fallback.neckStyle}:s);
+C.bodyCanvas=s=>s.neckStyle==="ficha"&&(!s.headYaw||hasLeft30(s))&&!s.headTilt?priorBody({...s,neckStyle:"original"}):priorBody(s.neckStyle==="ficha"?{...s,neckStyle:fallback.neckStyle}:s);
 const ink="#201d25";
 C.fichaPath=(d,{fill="none",stroke=ink,width=1.8,opacity=1}={})=>
  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`;
+// Register the approved drawing on the existing canvas by matching the eye line,
+ // the chin and the shoulders to the classic -30° pose; never mirror the fringe.
+const fit30="matrix(.58 0 0 .65 55 0)";
+const tones={
+ "hair-back":{fcfcfc:0,"797a7d":-.50,a2a2a3:-.33,a7a7a8:-.31,b6b6b7:-.25,eeeeee:.28},
+ "hair-front":{fdfdfd:.04,bababb:-.26},
+ face:{fff:0},
+ ears:{fff:0,b8b7ba:-.26},
+ neck:{fff:0,a7a6a8:-.30,aaa9ab:-.27},
+ eyes:{202020:-.63,212121:-.61,606060:.04,747474:.15,b6b6b6:.53,bababa:.55,f1f1f1:.89,eeeeee:.87}
+};
+function art30(part,s){
+ const t=tones[part]||{};
+ const color=part.startsWith("hair-")?s.hairColor:part==="eyes"?s.eyeColor:s.skinColor;
+ const svg=left30[part].replace(/(fill|stop-color)="#([0-9a-f]{3,6})"/g,(m,a,k)=>
+   Object.hasOwn(t,k)?a+'="'+C.shade(color,t[k])+'"':m
+ );
+ return '<g data-ficha-pose="left30" transform="'+fit30+'">'+svg+'</g>';
+}
 C.variant=(id,s,renderer)=>{
  if(!C.hasFichaParts(s))return prior(id,s,renderer);
  const compatible=substitutes(s);
- // A ficha original só contém arte final de frente. O giro usa os modelos
- // laterais que o estúdio já tem, sem achatar o desenho frontal da ficha.
- if(s.headYaw)return prior(id,compatible,renderer);
- const part=details[id]||id, own=keys[part]&&s[keys[part]]==="ficha";
- if(!own||!parts[part])return prior(id,compatible,renderer);
+ const at30=hasLeft30(s);
+ if(s.headYaw&&!at30)return prior(id,compatible,renderer);
+ if(at30&&id==="turned-neck"&&s.neckStyle==="ficha"&&!s.headTilt&&s.bodyStyle==="original"&&s.clothing==="none")return "";
+ const part=at30&&id==="turned-ear"?"ears":details[id]||id;
+ const own=keys[part]&&s[keys[part]]==="ficha";
+ // Keep wider legacy skulls behind this cut. The ear is a different layer
+ // and is not clipped, so neither the temple nor the lobe vanishes.
+ if(at30&&s.hairStyle==="ficha"&&s.faceStyle!=="ficha"&&part==="face"){
+   const markup=prior(id,compatible,renderer);
+   if(!markup)return markup;
+   const d=left30.face.match(/\sd="([^"]+)"/)[1];
+   const pivot=C.headPose(compatible).chin;
+   const align=(s.headTilt?`rotate(${s.headTilt} 204 ${pivot}) `:"")+fit30;
+   const clip=id==="face"?`<defs><clipPath id="p30-classic-face-fit"><path d="${d}" transform="${align}"/></clipPath></defs>`:"";
+   return clip+`<g clip-path="url(#p30-classic-face-fit)">${markup}</g>`;
+ }
+ if(!own||!(at30?left30[part]:parts[part]))return prior(id,compatible,renderer);
+ const main=at30&&part==="ears"?"turned-ear":part;
+ if(id!==main)return "";
  if(part==="neck"&&(s.headTilt||s.bodyStyle!=="original"||s.clothing!=="none")){
    return prior(id,compatible,renderer);
  }
  if(part==="mouth"&&(s.viseme!=="rest"||!["neutral","sad"].includes(s.expression))){
    return prior(id,compatible,renderer);
  }
- if(id!==part)return "";
- const art=parts[part](s);
- return s.headTilt&&part!=="neck"?`<g transform="rotate(${s.headTilt} 204 ${s.faceStyle==="ficha"?357:C.headPose(compatible).chin})">${art}</g>`:art;
+ if(at30&&((part==="eyes"&&(s.eyesClosed||s.gaze!=="center"))||
+   (part==="eyebrows"&&!["neutral","sad"].includes(s.expression)))){
+   return prior(id,compatible,renderer);
+ }
+ const art=at30?art30(part,s):parts[part](s);
+ return s.headTilt&&part!=="neck"?`<g transform="rotate(${s.headTilt} 204 ${s.faceStyle==="ficha"?(at30?347:357):C.headPose(compatible).chin})">${art}</g>`:art;
 };
 const frame=C.mouthFrame;
 C.mouthFrame=(s,pose,active=true)=>frame(C.hasFichaParts(s)?substitutes(s):s,pose,active);
@@ -2869,6 +2909,210 @@ C.fichaParts.nose=s=>
 C.fichaParts.mouth=s=>
  C.fichaPath("M185 303 Q193 300 198 301 Q204 298.5 211 301 Q219 300.5 224 303 Q218 304.1 212 303.4 Q204 302.9 197 303.7 Q190 304 185 303 Z",{fill:"#2a232b",stroke:"none"})+
  C.fichaPath("M195 309.5 Q204 312 213 309.4",{stroke:C.shade(s.skinColor,-.42),width:.85});
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/hair-back.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["hair-back"] = `<defs>
+ <linearGradient id="p30-p30-sombra-cabelo" x1="0%" y1="0%" x2="66%" y2="100%">
+  <stop offset="0" stop-color="#797a7d"/><stop offset=".58" stop-color="#a7a7a8"/><stop offset="1" stop-color="#b6b6b7"/>
+ </linearGradient>
+</defs>
+<path id="p30-p30-massa-atras" fill="#fcfcfc" stroke="#101012" stroke-width="6.1" stroke-linejoin="round"
+ d="M20 287 C26 213 52 147 99 97 C143 50 193 22 246 16 C268 13 289 15 307 18 C404 23 468 108 489 204 C502 256 494 310 505 376 C509 415 521 452 524 505 C527 559 505 604 484 614 C497 603 505 571 503 537 C496 586 465 615 432 632 C453 614 468 588 474 557 C461 597 432 622 396 632 C416 612 432 581 439 550 C423 592 391 624 345 631 C360 613 368 596 372 578 L234 603 C225 623 215 636 195 635 C167 630 138 592 128 550 C123 598 132 631 150 655 C109 638 82 600 71 546 C71 574 79 598 88 618 C61 595 47 540 46 481 C44 453 46 422 46 394 C19 375 16 320 20 287 Z"/>
+<path id="p30-p30-atras-cinza-lado-distante" fill="url(#p30-p30-sombra-cabelo)"
+ d="M48 266 C60 288 67 322 79 350 C85 397 99 442 122 470 C131 507 152 510 176 511 C182 550 183 605 224 636 C202 643 177 624 156 602 C136 575 128 547 126 489 C120 524 120 563 123 586 C99 554 86 517 81 472 C73 429 76 396 65 370 C50 355 39 300 48 266Z"/>
+<path id="p30-p30-atras-sombra-queixo" fill="#a2a2a3"
+ d="M167 506 C176 510 201 508 214 507 C223 521 229 553 228 585 C228 609 228 623 226 635 C197 624 177 592 173 559 C169 541 168 524 167 506Z"/>
+<path id="p30-p30-atras-cinza-lado-proximo" fill="url(#p30-p30-sombra-cabelo)" stroke="#151517" stroke-width="2.7"
+ d="M371 311 C384 312 397 319 408 335 C422 411 409 522 375 598 C360 550 357 506 359 460 C358 419 361 361 371 311Z"/>
+<path id="p30-p30-atras-sulcos" fill="#141416"
+ d="M47 389 C49 425 49 476 53 503 C59 552 68 588 90 620 C60 600 47 543 45 497 C43 459 43 428 45 390Z
+ M63 399 C58 467 64 535 90 588 C106 622 129 645 157 661 C128 655 101 631 86 601 C63 555 55 485 63 399Z
+ M126 475 C128 510 129 540 140 576 C151 608 170 628 196 640 C169 635 148 616 133 580 C122 549 120 519 122 476Z
+ M171 513 C170 555 177 608 203 630 C178 620 164 566 168 512Z
+ M196 526 C197 565 205 612 230 636 C201 624 194 568 194 525Z
+ M383 400 C389 447 397 524 378 576 C386 535 387 470 381 405Z
+ M401 374 C414 449 411 532 376 599 C396 549 411 471 401 374Z
+ M404 106 C445 157 466 236 474 299 C480 341 486 370 494 399 C484 377 477 342 472 300 C457 204 439 155 404 106Z
+ M463 328 C480 404 478 470 463 532 C451 576 431 613 414 628 C435 602 454 554 462 520 C476 458 475 390 463 328Z
+ M499 458 C506 512 502 563 486 596 C479 609 473 615 467 619 C482 600 494 571 498 534 C502 503 501 478 499 458Z
+ M451 462 C446 528 427 590 399 620 C413 610 422 595 425 589 C441 553 452 511 451 462Z"/>
+<path id="p30-p30-atras-luzes" fill="#eeeeee"
+ d="M77 367 C92 416 89 491 111 543 C97 521 91 498 88 472 C84 428 83 402 77 367Z
+ M389 404 C399 458 397 503 389 532 C395 494 392 451 389 404Z
+ M494 436 C499 476 502 496 494 517 C497 487 495 463 494 436Z"/>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/neck.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["neck"] = `<defs>
+  <clipPath id="p30-pescoco-recorte"><path d="M215 509 C229 524 230 561 230 599 C230 616 228 631 220 641 C196 667 165 680 130 693 C99 705 74 710 61 724 L61 736.5 L492 736.5 L491 722 C487 711 478 705 464 696 C424 671 398 644 384 613 C373 585 365 529 362 483 L353 428 Z"/></clipPath>
+</defs>
+<path id="p30-pescoco-base" d="M215 509 C229 524 230 561 230 599 C230 616 228 631 220 641 C196 667 165 680 130 693 C99 705 74 710 61 724 L61 736.5 L492 736.5 L491 722 C487 711 478 705 464 696 C424 671 398 644 384 613 C373 585 365 529 362 483 L353 428 Z" fill="#fff"/>
+<g clip-path="url(#p30-pescoco-recorte)">
+  <path id="p30-pescoco-sombra-queixo" d="M208 504 C246 508 280 491 310 459 L360 426 C343 456 321 475 310 488 C288 512 257 547 227 566 C227 545 224 536 220 527 Z" fill="#aaa9ab"/>
+  <path id="p30-pescoco-sombra-fundo" d="M214 515 C254 510 283 492 319 458 C298 483 274 503 254 518 C243 526 235 531 227 536 Z" fill="#333235"/>
+  <path id="p30-pescoco-sombra-tendao" d="M230 616 C229 636 223 657 210 689 L208 695 C212 668 221 635 230 616 Z" fill="#a7a6a8"/>
+</g>
+<path id="p30-pescoco-linha-esquerda" d="M217 517 C227 530 231 565 230 605 C230 627 226 636 217 645 C193 669 166 682 133 693 C105 705 79 711 61 725 C65 713 97 700 128 689 C164 676 195 662 214 641 C222 633 224 620 225 605 C226 572 222 534 213 522 Z" fill="#111014"/>
+<path id="p30-pescoco-linha-direita" d="M360 439 C364 493 366 568 384 611 C397 644 425 672 465 696 C477 704 488 712 491 723 C481 712 469 705 460 700 C415 674 389 647 377 614 C362 573 358 495 354 446 Z" fill="#111014"/>
+<path id="p30-pescoco-tendao" d="M268 649 C261 663 251 680 239 693 C245 683 257 669 268 649 Z" fill="#26252a"/>
+<path id="p30-pescoco-claviculas" d="M145 693 C162 693 175 692 188 693 C198 693 204 701 208 709 C202 700 196 697 188 696 C170 696 157 696 145 693 Z M232 710 C242 700 248 695 261 695 C308 692 347 690 382 685 C343 692 308 695 261 697 C248 697 242 703 232 710 Z" fill="#16151a"/>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/face.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["face"] = `<path id="p30-cabeca-contorno" d="M234 31 C194 31 154 48 121 78 C91 106 72 144 62 193 C55 228 55 255 63 278 C72 306 78 324 82 344 C86 365 82 384 85 403 C87 425 96 447 109 465 C122 484 142 505 154 524 C161 535 167 537 182 533 C211 527 237 516 262 503 C282 492 300 480 312 464 C331 441 349 420 363 393 C375 373 380 348 379 322 C378 294 376 266 370 237 C368 190 353 137 329 100 C306 65 269 34 234 31 Z" fill="#fff" stroke="#111014" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/ears.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["ears"] = `<path id="p30-orelha-contorno" d="M369 321 C376 304 388 294 398 296 C408 297 413 312 416 328 C420 348 412 365 401 381 C390 397 383 411 374 407 C369 405 367 400 366 392 C365 375 358 344 369 321 Z" fill="#fff" stroke="#101014" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="p30-orelha-sombra" d="M380 333 C383 320 390 309 397 310 C402 312 404 319 405 323 C400 317 396 314 392 319 C390 324 394 329 396 332 C390 330 388 327 387 322 Z M381 341 C378 339 378 351 381 359 C384 367 378 369 377 379 Q381 378 385 374 C387 369 389 361 386 356 Q383 350 383 345 Z" fill="#b8b7ba"/>
+<path id="p30-orelha-dobra" d="M377 343 C378 333 384 315 393 311 C401 307 407 318 409 334 C409 337 410 340 410 345 M382 327 C385 322 390 322 392 326 Q395 329 398 329 M380 340 C383 333 391 334 396 341 C402 349 402 362 397 368 C392 375 385 375 381 380 C378 383 376 383 377 379 C378 374 384 367 382 360 C380 353 377 347 380 340" fill="none" stroke="#17161a" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/eyebrows.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["eyebrows"] = `<g id="p30-v30-brows" fill="#151515">
+  <path d="M59 285 C66 274 80 267 94 266 C101 265 107 268 110 273 C95 270 86 273 76 276 C69 278 64 281 59 285Z"/>
+  <path d="M176 265 C183 255 207 249 229 250 C252 250 270 254 288 259 C270 256 251 255 229 255 C206 254 189 261 176 265Z"/>
+  <path d="M184 261 Q189 257 194 257 Q189 259 184 261Z" fill="#fff" opacity=".74"/>
+</g>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/eyes.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["eyes"] = `<defs>
+  <linearGradient id="p30-v30-eye-iris-near" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#202020"/>
+    <stop offset=".46" stop-color="#606060"/>
+    <stop offset=".78" stop-color="#b6b6b6"/>
+    <stop offset="1" stop-color="#f1f1f1"/>
+  </linearGradient>
+  <linearGradient id="p30-v30-eye-iris-far" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#212121"/>
+    <stop offset=".48" stop-color="#747474"/>
+    <stop offset=".79" stop-color="#bababa"/>
+    <stop offset="1" stop-color="#eeeeee"/>
+  </linearGradient>
+  <clipPath id="p30-v30-eye-near-clip">
+    <path d="M216 304 C225 298 248 293 260 301 C270 311 268 334 260 347 C254 357 246 359 236 358 C224 358 217 349 214 337 C212 326 212 313 216 304Z"/>
+  </clipPath>
+  <clipPath id="p30-v30-eye-far-clip">
+    <path d="M89 321 C95 315 110 315 117 326 C123 338 123 354 117 361 C113 366 108 367 103 363 C95 357 90 345 88 335 C86 329 86 324 89 321Z"/>
+  </clipPath>
+</defs>
+<g id="p30-v30-eye-far">
+  <path d="M72 330 C76 320 88 310 100 314 C119 318 124 337 124 349 C124 361 117 367 109 366 C97 365 86 354 79 342Z" fill="#fff"/>
+  <g clip-path="url(#p30-v30-eye-far-clip)">
+    <path d="M84 313 H127 V370 H84Z" fill="url(#p30-v30-eye-iris-far)"/>
+    <path d="M98 345 C101 339 105 342 107 346 C111 344 114 346 120 350 L125 369 H96Z" fill="#fff" opacity=".27"/>
+    <path d="M102 320 C107 317 114 325 116 333 C119 341 117 350 113 350 C108 350 103 343 101 334 C99 328 99 323 102 320Z" fill="#101010"/>
+    <path d="M95 322 C97 319 102 321 103 325 C105 328 103 333 100 333 C97 334 94 331 94 327 C93 325 94 323 95 322Z" fill="#fff"/>
+    <path d="M108 324 C111 322 116 326 117 329 C118 331 115 334 112 333 C108 332 106 327 108 324Z" fill="#e4e4e4" opacity=".85"/>
+  </g>
+  <path d="M89 321 C95 315 110 315 117 326 C123 338 123 354 117 361 C113 366 108 367 103 363 C95 357 90 345 88 335 C86 329 86 324 89 321Z" fill="none" stroke="#101010" stroke-width="2.4"/>
+  <path d="M49 321 C57 327 61 322 70 317 L60 312 Q72 315 78 307 L73 304 Q80 307 86 303 C91 306 98 304 105 307 C118 312 124 328 126 340 C121 333 117 326 108 322 C97 316 86 318 80 328 C79 331 81 341 88 352 C79 345 78 340 72 335 C68 331 57 331 49 321Z" fill="#0a0a0a"/>
+  <path d="M70 307 C81 296 96 294 109 300 C114 303 117 306 119 310 C109 302 95 296 83 300 C78 301 73 304 70 307Z" fill="#171717"/>
+  <path d="M92 357 C99 364 110 366 121 362 L118 366 Q109 367 105 369 L100 372 L103 368 Q98 367 96 365 L92 367 L95 363Z" fill="#161616"/>
+</g>
+<g id="p30-v30-eye-near">
+  <path d="M199 313 C212 295 238 292 258 294 C278 295 296 299 308 307 C299 324 288 339 278 345 C270 350 254 358 238 358 C218 360 207 347 203 335 Q200 325 199 313Z" fill="#fff"/>
+  <g clip-path="url(#p30-v30-eye-near-clip)">
+    <path d="M210 294 H272 V362 H210Z" fill="url(#p30-v30-eye-iris-near)"/>
+    <path d="M216 337 C220 329 228 329 232 331 C236 328 243 325 249 328 C254 329 262 335 265 340 L264 361 H215Z" fill="#fff" opacity=".29"/>
+    <path d="M233 308 C237 304 242 306 244 311 C248 321 247 332 243 336 C239 339 235 337 232 333 C228 328 229 316 233 308Z" fill="#0d0d0d"/>
+    <path d="M225 309 C228 307 232 309 233 312 C235 316 232 321 228 321 C224 321 221 318 222 314 C222 312 223 310 225 309Z" fill="#fff"/>
+    <path d="M243 309 C247 307 255 308 258 311 C261 315 256 318 250 319 C247 319 243 318 242 316 C241 314 241 311 243 309Z" fill="#e8e8e8" opacity=".74"/>
+    <path d="M226 346 Q230 343 232 347 Q230 351 227 350Z M248 350 Q251 346 254 348 Q254 352 250 353Z" fill="#fff" opacity=".55"/>
+  </g>
+  <path d="M216 304 C225 298 248 293 260 301 C270 311 268 334 260 347 C254 357 246 359 236 358 C224 358 217 349 214 337 C212 326 212 313 216 304Z" fill="none" stroke="#101010" stroke-width="2.8"/>
+  <path d="M188 314 C206 292 230 287 252 289 C267 289 273 293 286 287 C283 291 281 292 279 294 C298 296 309 304 324 298 C318 304 314 308 305 313 C302 321 291 332 278 340 C286 331 289 322 289 314 C275 309 265 306 250 305 C222 302 208 311 191 328 C195 318 200 311 204 307Z" fill="#090909"/>
+  <path d="M190 300 C199 286 219 280 242 282 C255 282 272 285 283 288 C269 286 250 283 240 284 C216 284 201 291 190 300Z" fill="#141414"/>
+  <path d="M218 360 C221 356 226 357 231 357 C250 358 267 351 274 344 C272 347 271 349 270 350 L274 354 L268 351 Q264 355 257 356 L259 360 L253 358 C243 361 227 358 218 360Z" fill="#141414"/>
+</g>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/nose.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["nose"] = `<defs>
+  <linearGradient id="p30-v30-nose-tone" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b3b3b3"/>
+    <stop offset=".52" stop-color="#747474"/>
+    <stop offset="1" stop-color="#a4a4a4"/>
+  </linearGradient>
+</defs>
+<g id="p30-v30-nose" fill="url(#p30-v30-nose-tone)">
+  <path d="M135 373 C132 381 127 387 122 390 Q121 392 122 395 L120.5 395 C119.4 393 119 390.5 120.2 389.3 C126.5 386 130.2 379.7 135 373Z"/>
+  <path d="M120.8 396.2 C122.2 396 122.8 397.2 123.2 398.8 C123.5 399.7 122.4 400.5 121.7 399.7Z"/>
+  <path d="M122.5 401.4 Q124.3 400.4 125.6 403.4 C127.1 407 129 409.7 130 411 C126.7 409.2 124.5 405 122.5 401.4Z"/>
+</g>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/mouth.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["mouth"] = `<g id="p30-v30-mouth">
+  <path d="M141.2 455.8 C142.2 453.2 146.1 455.1 149 455.3 C152.1 455.5 155 454.4 158.3 454.4 C164.3 454.6 171.5 456.2 176.6 457.1 C178 457.4 179.4 458.2 179.6 459 C178.2 459.8 175.6 459.2 174.4 459 C165.1 457.6 159 456.8 153.9 457 C149.4 457.3 147.3 459 144.2 458.8 C142.4 458.4 141.2 457.6 141.2 455.8Z" fill="#111"/>
+  <path d="M151.5 469.8 C155.4 469.3 162.2 469.6 166.1 470.7 C160.4 475 155.4 474.4 151.5 469.8Z" fill="#aaa"/>
+</g>`;
+})(globalThis.SVGCharacter);
+
+</script>
+<script>
+/* src/characters/ficha/poses/esquerda30/hair-front.js */
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["hair-front"] = `<path id="p30-p30-frente-base" fill="#fdfdfd"
+ d="M20 287 C26 213 52 147 99 97 C143 50 193 22 246 16 C266 13 286 15 306 18 C286 19 264 23 251 29 C279 35 306 46 325 76 C355 121 372 193 375 255 C379 317 373 377 367 427 C357 504 338 559 316 595 C303 615 286 628 266 638 C286 615 302 569 309 529 C317 485 320 430 318 390 C320 351 314 304 313 287 C267 249 232 215 206 144 C197 186 175 231 145 269 C130 291 123 301 112 308 C123 291 143 248 152 210 C126 244 104 280 64 312 C61 333 64 354 52 373 C47 383 46 397 51 401 C23 379 16 325 20 287Z"/>
+<path id="p30-p30-frente-sombra-franja" fill="#bababb"
+ d="M204 124 C213 174 257 233 309 278 L313 285 C267 248 229 212 205 151 C195 195 173 241 142 273 C161 244 194 180 204 124Z
+ M58 280 C62 291 65 303 64 312 C63 334 65 345 73 358 C68 354 61 350 56 342 C51 329 52 302 58 280Z"/>
+<path id="p30-p30-frente-tinta" fill="#101012"
+ d="M18 288 C24 213 51 146 98 95 C141 48 190 21 245 13 C268 10 288 13 310 16 C293 19 278 20 264 24 C255 26 246 30 239 34 C266 22 283 20 294 19 C275 17 259 17 245 20 C196 27 147 52 103 98 C55 149 29 214 23 287 C20 322 21 367 45 390 C46 395 48 398 51 401 C19 380 14 328 18 288Z
+ M190 34 C207 25 220 31 232 44 C220 33 211 31 190 34Z
+ M236 40 C263 22 302 44 327 77 C355 117 373 181 379 250 C384 308 378 373 370 429 C359 509 337 571 314 603 C301 621 285 630 267 639 C290 618 304 573 311 523 C320 464 319 399 317 354 C317 309 313 268 303 235 C292 181 266 99 226 65 C268 89 296 165 310 226 C319 265 321 316 321 353 C326 419 320 487 314 526 C305 585 294 610 279 629 C302 611 320 584 333 549 C352 493 363 449 370 399 C377 346 380 298 374 246 C368 174 349 118 324 80 C297 42 267 30 246 38Z
+ M208 81 C205 132 214 160 241 202 C260 232 286 258 313 282 L313 289 C281 263 258 241 233 207 C213 181 205 157 203 148 C193 186 180 223 161 249 C146 272 130 297 109 311 C124 296 136 272 147 241 C153 225 158 208 160 195 C142 226 113 266 89 289 C78 300 69 311 57 318 C65 309 73 294 81 284 C109 252 141 213 159 174 C166 158 171 143 174 133 C167 165 163 190 158 220 C153 249 136 279 123 297 C146 276 163 240 176 209 C191 171 199 131 203 104Z
+ M152 106 C119 138 94 180 75 220 C62 249 60 275 58 294 C52 265 59 234 71 215 C91 171 119 136 152 106Z
+ M71 155 C62 192 53 225 55 263 C55 314 65 338 76 359 C60 343 51 320 51 266 C48 222 60 182 71 155Z
+ M38 263 C33 316 33 355 39 380 C29 366 28 336 31 315Z
+ M242 118 C259 152 282 184 303 240 C294 221 287 208 280 192 C268 164 258 143 242 118Z
+ M255 136 C267 162 279 185 298 216 C284 198 266 164 255 136Z
+ M330 374 C329 433 317 494 311 517 C322 456 328 410 330 374Z"/>`;
 })(globalThis.SVGCharacter);
 
 </script>
@@ -3068,7 +3312,7 @@ C.bindSpeech=function(engine,$){
     });
   }
   const posePresets=[
-    ["pose-left-profile",-90],["pose-left-three",-45],["pose-front",0],
+    ["pose-left-profile",-90],["pose-left-three",-45],["pose-left-30",-30],["pose-front",0],
     ["pose-right-three",45],["pose-right-profile",90]
   ];
   if($("head-yaw")){

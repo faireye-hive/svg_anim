@@ -1,0 +1,7 @@
+(function(C){
+"use strict";
+// Curvas editáveis da pose aprovada de 30° para a esquerda.
+C.fichaLeft30["ears"] = `<path id="p30-orelha-contorno" d="M369 321 C376 304 388 294 398 296 C408 297 413 312 416 328 C420 348 412 365 401 381 C390 397 383 411 374 407 C369 405 367 400 366 392 C365 375 358 344 369 321 Z" fill="#fff" stroke="#101014" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="p30-orelha-sombra" d="M380 333 C383 320 390 309 397 310 C402 312 404 319 405 323 C400 317 396 314 392 319 C390 324 394 329 396 332 C390 330 388 327 387 322 Z M381 341 C378 339 378 351 381 359 C384 367 378 369 377 379 Q381 378 385 374 C387 369 389 361 386 356 Q383 350 383 345 Z" fill="#b8b7ba"/>
+<path id="p30-orelha-dobra" d="M377 343 C378 333 384 315 393 311 C401 307 407 318 409 334 C409 337 410 340 410 345 M382 327 C385 322 390 322 392 326 Q395 329 398 329 M380 340 C383 333 391 334 396 341 C402 349 402 362 397 368 C392 375 385 375 381 380 C378 383 376 383 377 379 C378 374 384 367 382 360 C380 353 377 347 380 340" fill="none" stroke="#17161a" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>`;
+})(globalThis.SVGCharacter);

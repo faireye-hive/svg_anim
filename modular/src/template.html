@@ -45,6 +45,7 @@
         <div class="pose-presets" role="group" aria-label="Vistas predefinidas">
           <button type="button" id="pose-left-profile" class="pose-preset" aria-label="Perfil esquerdo, 90 graus">Perfil E.</button>
           <button type="button" id="pose-left-three" class="pose-preset" aria-label="Três quartos à esquerda, 45 graus">¾ E.</button>
+          <button type="button" id="pose-left-30" class="pose-preset" aria-label="Vista de 30 graus à esquerda">30° E.</button>
           <button type="button" id="pose-front" class="pose-preset" aria-label="Vista frontal">Frente</button>
           <button type="button" id="pose-right-three" class="pose-preset" aria-label="Três quartos à direita, 45 graus">¾ D.</button>
           <button type="button" id="pose-right-profile" class="pose-preset" aria-label="Perfil direito, 90 graus">Perfil D.</button>
@@ -65,7 +66,7 @@
           <svg class="icon"><use href="#i-reset"/></svg>
         </button>
       </div>
-      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><p id="ficha-pose-hint" class="ficha-pose-hint" hidden>As peças da ficha têm desenho de frente. Neste ângulo, o estúdio usa as peças laterais equivalentes.</p><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
+      <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><p id="ficha-pose-hint" class="ficha-pose-hint" hidden>As peças da ficha têm desenho de frente e a 30° E. Neste ângulo, o estúdio usa as peças equivalentes.</p><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
       <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
       <fieldset class="control-section">
         <legend>Penteado</legend>
