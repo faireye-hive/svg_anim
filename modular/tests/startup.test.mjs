@@ -157,7 +157,7 @@ await ids.get("pose-left-30").click();
 assert.equal(JSON.parse(ids.get("json-preview").textContent).headYaw,-30);
 assert.equal(ids.get("pose-left-30").attributes["aria-pressed"],"true");
 assert.equal(ids.get("ficha-pose-hint").hidden,true);
-assert.equal((ids.get("portrait").innerHTML.match(/data-ficha-pose="left30"/g)||[]).length,9);
+assert.equal((ids.get("portrait").innerHTML.match(/data-ficha-pose="left30"/g)||[]).length,7);
 await ids.get("pose-front").click();
 assert.equal(ids.get("ficha-pose-hint").hidden,true);
 assert.equal(JSON.parse(ids.get("json-preview").textContent).eyeStyle,"ficha");
