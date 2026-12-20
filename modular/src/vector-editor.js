@@ -111,6 +111,9 @@ C.bindVectorEditor=(engine,$,update)=>{
    }
    listPaths();overlay=make("g",{"data-vector-overlay":"","pointer-events":"none"});scene.appendChild(overlay);
    el("yaw").value=String(s.headYaw);el("yaw-value").textContent=s.headYaw+"°";
+   el("yaw").disabled=C.isSheetFront(s);
+   el("load-reference-view").disabled=C.isSheetFront(s);
+   el("reference-view").disabled=C.isSheetFront(s);
    applyView();buttons();
  }
  function pointRadius(){

@@ -15,6 +15,12 @@ Combine formatos de rosto, olhos, penteados e expressões. As cores podem ser aj
 
 **Exportar SVG** baixa um SVG vetorial independente. **Copiar JSON** copia o estado atual. Se o navegador bloquear a área de transferência, o editor oferece o texto selecionável. **Carregar JSON** restaura uma configuração de arquivo. Os campos ausentes são preenchidos com os valores iniciais. Cores devem ter seis dígitos hexadecimais.
 
+## Personagem modular da ficha
+
+O registro de `src/characters/ficha/catalog.js` compõe o personagem com arquivos individuais em `src/characters/ficha/poses/frontal/`. Cada arquivo contém curvas numeradas por tom para uma parte: cabelo de trás, pescoço, orelhas, rosto, olhos, sobrancelhas, nariz, boca ou cabelo frontal. As peças são editáveis no mesmo editor. A pequena margem de sobreposição usa mesclagem escurecer para não deixar filetes claros nas junções do traço. Não há PNG embutido.
+
+O valor `characterPreset: "ficha-frente"` no JSON isola as edições dessa pose das do clássico. Configurações antigas sem esse campo serão abertas como clássico. A ficha por enquanto tem só 0°; os outros ângulos devem entrar como novos desenhos por peça, não por deformação desta imagem.
+
 ## Origem dos desenhos
 
 O contorno do rosto, os traços originais dos olhos abertos, das orelhas, do nariz, das sobrancelhas e da boca triste vieram do SVG fornecido na conversa. O cabelo longo usa as curvas apresentadas na resposta anterior. O histórico não trazia as curvas dos cabelos curto e preso nem das expressões feliz e brava. Essas partes foram desenhadas para esta versão. As camadas de acabamento acrescentam detalhes aos contornos originais.

@@ -41,7 +41,7 @@
   }
   function scheduleBlink() {
     clearTimeout(autoTimer);
-    if (autoBlink && !engine.state.eyesClosed && !document.hidden) {
+    if (autoBlink && !C.isSheetFront(engine.state) && !engine.state.eyesClosed && !document.hidden) {
       autoTimer = setTimeout(blink, 3500 + Math.random() * 3000);
     }
   }
@@ -94,7 +94,10 @@
     $("head-center").addEventListener("click",()=>update({headYaw:0,headTilt:0}));
   }
   function sync() {
-    const s = engine.state;
+    const s = engine.state, sheet=C.isSheetFront(s);
+    $("studio-workspace")?.setAttribute("data-sheet-front",String(sheet));
+    $("character-classic")?.setAttribute("aria-pressed",String(!sheet));
+    $("character-sheet")?.setAttribute("aria-pressed",String(sheet));
     const size=$("canvas-size");
     if(size){const bounds=C.canvasBounds(s,C.bodyCanvas(s));size.textContent=bounds.w+" × "+bounds.h;}
     if($("head-yaw")){
@@ -161,6 +164,8 @@
     });
     row.querySelectorAll(".swatch").forEach(el => el.addEventListener("click", () => update({ [key]: el.dataset.value })));
   }
+  $("character-classic")?.addEventListener("click",()=>update({characterPreset:"classico"}));
+  $("character-sheet")?.addEventListener("click",()=>update({characterPreset:"ficha-frente"}));
   $("reset").addEventListener("click", () => {
     autoBlink = false; update(C.defaults); C.writeVectorDraft?.(C.defaults); status("Estado inicial restaurado.");
   });

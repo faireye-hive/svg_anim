@@ -133,3 +133,18 @@ for(const name of ["himeLayers","tideLob"]){
   assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,name);
 }
 console.log("Novas opções da interface e penteados selecionáveis em perfil aprovados.");
+
+await ids.get("pose-right-profile").click();
+await ids.get("character-sheet").click();
+let chosen=JSON.parse(ids.get("json-preview").textContent);
+assert.equal(chosen.characterPreset,"ficha-frente");
+assert.equal(chosen.headYaw,0);
+assert.equal(chosen.headTilt,0);
+assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"true");
+assert.equal(ids.get("character-sheet").attributes["aria-pressed"],"true");
+assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 543 724"/);
+await ids.get("character-classic").click();
+assert.equal(JSON.parse(ids.get("json-preview").textContent).characterPreset,"classico");
+assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"false");
+assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 400 500"/);
+console.log("Personagem da ficha selecionável; pose frontal travada e modo clássico preservado.");

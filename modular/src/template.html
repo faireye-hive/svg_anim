@@ -65,6 +65,14 @@
           <svg class="icon"><use href="#i-reset"/></svg>
         </button>
       </div>
+      <section class="control-section character-source" aria-labelledby="character-source-title">
+        <h3 id="character-source-title">Personagem</h3>
+        <div class="actions">
+          <button class="button" type="button" id="character-classic" aria-pressed="true">Clássico</button>
+          <button class="button" type="button" id="character-sheet" aria-pressed="false">Cabelo simples · ficha</button>
+        </div>
+        <p class="sheet-front-hint">Pose frontal vetorizada. Edite as partes no <strong>Editor de desenho</strong>. O giro e as expressões voltam ao selecionar Clássico.</p>
+      </section>
       <section class="control-section"><h3>Modelos</h3><div class="actions"><button class="button" id="female">Feminino</button><button class="button" id="male">Masculino</button><button class="button" id="randomize">Sortear</button></div><div id="custom-controls"></div><div class="actions"><button class="button" id="talk">Simular fala</button><label class="check"><input type="checkbox" id="follow"> Seguir cursor</label></div></section>
       <section class="control-section" aria-labelledby="speech-title"><h3 id="speech-title">Fala e áudio</h3><label class="audio-label" for="speech-file">Selecionar áudio local</label><input id="speech-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a"><audio id="speech-audio" controls preload="metadata" hidden></audio><div class="actions"><button id="speech-play" class="button" disabled>Reproduzir e animar</button><button id="speech-stop" class="button" disabled>Parar</button></div><p id="speech-status" class="status" role="status">O áudio é processado localmente.</p></section>
       <fieldset class="control-section">
