@@ -28,16 +28,12 @@ C.fichaPath=(d,{fill="none",stroke=ink,width=1.8,opacity=1}={})=>
 // The pose is already drawn at this angle; no yaw transform is applied to it.
 // Maintain the previous height and the reference point at the center of the rig.
 const fit30="translate(37 0) scale(.65)";
-// The uploaded sheet is ink-only. Its paths stay untouched, including the
-// intentionally empty nose. The mattes below are only for mixing styles.
-const mixHead="M234 31 C194 31 154 48 121 78 C91 106 72 144 62 193 C55 228 55 255 63 278 C72 306 78 324 82 344 C86 365 82 384 85 403 C87 425 96 447 109 465 C122 484 142 505 154 524 C161 535 167 537 182 533 C211 527 237 516 262 503 C282 492 300 480 312 464 C331 441 349 420 363 393 C375 373 380 348 379 322 C378 294 376 266 370 237 C368 190 353 137 329 100 C306 65 269 34 234 31 Z";
+// The original ink remains separate from the editable palette layers.
 const mixWindow="M66 313 C109 273 146 222 163 173 C156 220 135 284 110 310 C153 269 187 218 205 141 C230 214 259 249 312 286 C319 342 318 409 314 463 C280 500 209 535 163 536 C128 501 98 453 87 403 C83 371 87 342 66 313 Z";
 function art30(part,s){
  const ink=left30[part];
  if(!ink)return "";
- const matte=part==="face"&&s.hairStyle!=="ficha"
-   ? `<path fill="${s.skinColor}" d="${mixHead}"/>` : "";
- return `<g data-ficha-pose="left30" transform="${fit30}">${matte}<g transform="scale(.5)">${ink}</g></g>`;
+ return `<g data-ficha-pose="left30" transform="${fit30}">${C.fichaPalette30(part,s,ink)}</g>`;
 }
 C.variant=(id,s,renderer)=>{
  if(!C.hasFichaParts(s))return prior(id,s,renderer);
@@ -57,7 +53,14 @@ C.variant=(id,s,renderer)=>{
    const clip=id==="face"?`<defs><clipPath id="p30-classic-face-fit"><path d="${mixWindow}" transform="${align}"/></clipPath></defs>`:"";
    return clip+`<g clip-path="url(#p30-classic-face-fit)">${markup}</g>`;
  }
- if(!own||!(at30?Object.hasOwn(left30,part):parts[part]))return prior(id,compatible,renderer);
+ if(!own||!(at30?Object.hasOwn(left30,part):parts[part])){
+   const artwork=prior(id,compatible,renderer);
+   // With the ficha bob, the classic ear was too far into the face. Keep
+   // the classic model, but register it to the opening in this specific pose.
+   if(at30&&!s.headTilt&&s.hairStyle==="ficha"&&id==="turned-ear"&&artwork)
+     return `<g transform="translate(291 228) scale(.76) translate(-272 -231)">${artwork}</g>`;
+   return artwork;
+ }
  const main=at30&&part==="ears"?"turned-ear":part;
  if(id!==main)return "";
  if(part==="neck"&&(s.headTilt||s.bodyStyle!=="original"||s.clothing!=="none")){
@@ -66,8 +69,7 @@ C.variant=(id,s,renderer)=>{
  if(part==="mouth"&&(s.viseme!=="rest"||!["neutral","sad"].includes(s.expression))){
    return prior(id,compatible,renderer);
  }
- if(at30&&((part==="eyes"&&(s.eyesClosed||s.gaze!=="center"))||
-   (part==="eyebrows"&&!["neutral","sad"].includes(s.expression)))){
+ if(at30&&part==="eyebrows"&&!["neutral","sad"].includes(s.expression)){
    return prior(id,compatible,renderer);
  }
  const art=at30?art30(part,s):parts[part](s);
