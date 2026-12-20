@@ -52,15 +52,15 @@ console.log("Peças independentes, cores, fala, piscada, giro, migração do JSO
 const left={...state,headYaw:-30};
 const leftSVG=C.renderSVG(left,"view-left-");
 const marks=svg=>(svg.match(/data-ficha-pose="left30"/g)||[]).length;
-assert.equal(marks(leftSVG),9);
+assert.equal(marks(leftSVG),7);
 assert.equal(marks(C.renderSVG({...left,headYaw:30})),0);
-assert.equal(marks(C.renderSVG({...left,eyesClosed:true})),8);
-assert.equal(marks(C.renderSVG({...left,viseme:"a"})),8);
-assert.equal(marks(C.renderSVG({...left,clothing:"sailor"})),8);
-assert.equal(marks(C.renderSVG({...left,headTilt:12})),8);
+assert.equal(marks(C.renderSVG({...left,eyesClosed:true})),6);
+assert.equal(marks(C.renderSVG({...left,viseme:"a"})),6);
+assert.equal(marks(C.renderSVG({...left,clothing:"sailor"})),6);
+assert.equal(marks(C.renderSVG({...left,headTilt:12})),6);
 for(const field of Object.keys(fields)){
   const basic=C.renderSVG({headYaw:-30,[field]:"ficha",expression:"neutral"},"detail-left-");
-  assert.equal(marks(basic),field==="hairStyle"?2:1);
+  assert.equal(marks(basic),field==="noseStyle"?0:1);
 }
 const internal=new Set([...leftSVG.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
 for(const [,ref] of leftSVG.matchAll(/url\(#([^)]+)\)/g))assert.ok(internal.has(ref),ref);
@@ -68,4 +68,13 @@ assert.doesNotMatch(leftSVG,/ id="(?:p30|v30)-|<image\b|href=|<script\b/);
 assert.ok(leftSVG.includes('view-left-p30-'));
 assert.doesNotMatch(C.renderSVG(left,"other-left-"),/id="view-left-/);
 assert.equal(C.validate(JSON.parse(new C.CharacterEngine({},left).exportJSON())).headYaw,-30);
-console.log("A pose autoral de 30° E. tem nove camadas próprias, sem interferir nos modelos clássicos.");
+const source=readFileSync(new URL("../assets/ficha/esquerda30/personagem-anime-cabeca-modular.svg",import.meta.url),"utf8");
+const paths=svg=>[...svg.matchAll(/<path d="([^"]+)" fill="#0a0a0a" fill-rule="evenodd"\/>/g)].map(([,d])=>d.replace(/(?<=\d)\.0(?!\d)/g,"")).sort();
+assert.equal(paths(source).length,11);
+assert.deepEqual(paths(leftSVG),paths(source),"O SVG fornecido é reproduzido sem alterar curvas ou traço.");
+assert.match(leftSVG,/data-component="nose"><\/g>/);
+assert.match(leftSVG,/data-source-part="olho-esquerdo-iris-pupila"/);
+assert.match(leftSVG,/data-source-part="olho-direito-cilios"/);
+assert.equal((leftSVG.match(/ id="/g)||[]).length,internal.size);
+assert.deepEqual(paths(C.renderSVG({...left,hairColor:"#b21f20",eyeColor:"#29a38f"})),paths(source));
+console.log("A pose de 30° mantém os traços exatos, subcamadas de olhos, cabelo único e nariz vazio do SVG enviado.");

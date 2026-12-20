@@ -67,8 +67,8 @@ for(const style of C.choices.faceStyle){
    assert.ok((b.b-b.t)/(front.b-front.t)>.94,"head lost height: "+style+" at "+a);
    assert.ok((b.r-b.l)/(front.r-front.l)>.91,"skull collapsed: "+style+" at "+a);
    if(style==="ficha"&&a===30){
-     assert.ok((left.b-left.t)/(front.b-front.t)>.94,"hand-drawn 30° preserves skull height");
-     assert.ok(left.l>65&&left.r<325,"hand-drawn 30° face registered to the studio");
+     assert.ok(left.l>65&&left.r<325&&left.t>15&&left.b>330&&left.b<380,
+       "uploaded facial ink registered to the studio");
    }else assert.ok(Math.abs(left.l+b.r-408)<.05&&Math.abs(left.r+b.l-408)<.05,"yaw symmetry for existing or fallback views");
    if(prev&&a-prev.a===1) for(const k of ["l","r","t","b"])
      assert.ok(Math.abs(b[k]-prev.b[k])<5,"silhouette popped at "+a+"°");

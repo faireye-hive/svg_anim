@@ -27,21 +27,16 @@ C.fichaPath=(d,{fill="none",stroke=ink,width=1.8,opacity=1}={})=>
 // Register the approved drawing on the existing canvas by matching the eye line,
  // the chin and the shoulders to the classic -30° pose; never mirror the fringe.
 const fit30="matrix(.58 0 0 .65 55 0)";
-const tones={
- "hair-back":{fcfcfc:0,"797a7d":-.50,a2a2a3:-.33,a7a7a8:-.31,b6b6b7:-.25,eeeeee:.28},
- "hair-front":{fdfdfd:.04,bababb:-.26},
- face:{fff:0},
- ears:{fff:0,b8b7ba:-.26},
- neck:{fff:0,a7a6a8:-.30,aaa9ab:-.27},
- eyes:{202020:-.63,212121:-.61,606060:.04,747474:.15,b6b6b6:.53,bababa:.55,f1f1f1:.89,eeeeee:.87}
-};
+// The uploaded sheet is ink-only. Its paths stay untouched, including the
+// intentionally empty nose. The mattes below are only for mixing styles.
+const mixHead="M234 31 C194 31 154 48 121 78 C91 106 72 144 62 193 C55 228 55 255 63 278 C72 306 78 324 82 344 C86 365 82 384 85 403 C87 425 96 447 109 465 C122 484 142 505 154 524 C161 535 167 537 182 533 C211 527 237 516 262 503 C282 492 300 480 312 464 C331 441 349 420 363 393 C375 373 380 348 379 322 C378 294 376 266 370 237 C368 190 353 137 329 100 C306 65 269 34 234 31 Z";
+const mixWindow="M66 313 C109 273 146 222 163 173 C156 220 135 284 110 310 C153 269 187 218 205 141 C230 214 259 249 312 286 C319 342 318 409 314 463 C280 500 209 535 163 536 C128 501 98 453 87 403 C83 371 87 342 66 313 Z";
 function art30(part,s){
- const t=tones[part]||{};
- const color=part.startsWith("hair-")?s.hairColor:part==="eyes"?s.eyeColor:s.skinColor;
- const svg=left30[part].replace(/(fill|stop-color)="#([0-9a-f]{3,6})"/g,(m,a,k)=>
-   Object.hasOwn(t,k)?a+'="'+C.shade(color,t[k])+'"':m
- );
- return '<g data-ficha-pose="left30" transform="'+fit30+'">'+svg+'</g>';
+ const ink=left30[part];
+ if(!ink)return "";
+ const matte=part==="face"&&s.hairStyle!=="ficha"
+   ? `<path fill="${s.skinColor}" d="${mixHead}"/>` : "";
+ return `<g data-ficha-pose="left30" transform="${fit30}">${matte}<g transform="scale(.5)">${ink}</g></g>`;
 }
 C.variant=(id,s,renderer)=>{
  if(!C.hasFichaParts(s))return prior(id,s,renderer);
@@ -56,13 +51,12 @@ C.variant=(id,s,renderer)=>{
  if(at30&&s.hairStyle==="ficha"&&s.faceStyle!=="ficha"&&part==="face"){
    const markup=prior(id,compatible,renderer);
    if(!markup)return markup;
-   const d=left30.face.match(/\sd="([^"]+)"/)[1];
    const pivot=C.headPose(compatible).chin;
    const align=(s.headTilt?`rotate(${s.headTilt} 204 ${pivot}) `:"")+fit30;
-   const clip=id==="face"?`<defs><clipPath id="p30-classic-face-fit"><path d="${d}" transform="${align}"/></clipPath></defs>`:"";
+   const clip=id==="face"?`<defs><clipPath id="p30-classic-face-fit"><path d="${mixWindow}" transform="${align}"/></clipPath></defs>`:"";
    return clip+`<g clip-path="url(#p30-classic-face-fit)">${markup}</g>`;
  }
- if(!own||!(at30?left30[part]:parts[part]))return prior(id,compatible,renderer);
+ if(!own||!(at30?Object.hasOwn(left30,part):parts[part]))return prior(id,compatible,renderer);
  const main=at30&&part==="ears"?"turned-ear":part;
  if(id!==main)return "";
  if(part==="neck"&&(s.headTilt||s.bodyStyle!=="original"||s.clothing!=="none")){
@@ -76,7 +70,7 @@ C.variant=(id,s,renderer)=>{
    return prior(id,compatible,renderer);
  }
  const art=at30?art30(part,s):parts[part](s);
- return s.headTilt&&part!=="neck"?`<g transform="rotate(${s.headTilt} 204 ${s.faceStyle==="ficha"?(at30?347:357):C.headPose(compatible).chin})">${art}</g>`:art;
+ return art&&s.headTilt&&part!=="neck"?`<g transform="rotate(${s.headTilt} 204 ${s.faceStyle==="ficha"?(at30?347:357):C.headPose(compatible).chin})">${art}</g>`:art;
 };
 const frame=C.mouthFrame;
 C.mouthFrame=(s,pose,active=true)=>frame(C.hasFichaParts(s)?substitutes(s):s,pose,active);
