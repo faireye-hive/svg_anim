@@ -198,6 +198,9 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 .vector-stage [data-move-frame] { cursor: grab; }
 .vector-stage[data-dragging] [data-move-frame] { cursor: grabbing; }
 
+.vector-stage[data-mode=select] [data-selected-line] { cursor: grab; }
+.vector-stage[data-mode=select][data-dragging] { cursor: grabbing; }
+
 </style>
 </head>
 <body>
@@ -319,10 +322,12 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
       <section>
         <h3>Parte do corpo</h3>
         <label>Parte<select id="vector-part"></select></label>
-        <label>Linha existente<select id="vector-path"></select></label>
+        <label>Linha existente<select id="vector-path" aria-describedby="vector-selection-count"></select></label>
+        <label class="check"><input id="vector-add-lines" type="checkbox"> Adicionar ou remover linhas pela lista</label>
+        <p id="vector-selection-count" class="vector-note" aria-live="polite"></p>
         <label class="check"><input id="vector-lock-part" type="checkbox" checked> Manter esta peça selecionada</label>
         <label class="check"><input id="vector-focus-part" type="checkbox"> Destacar apenas esta parte</label>
-        <p class="vector-note">Com a seleção travada, use esta lista para trocar de peça. Em Mover peça, arraste a moldura inteira. Pescoço e ombros podem compartilhar um contorno.</p>
+        <p class="vector-note">Em Editar pontos, use Shift + clique ou a lista para selecionar várias linhas da peça. Arraste uma linha marcada para mover só a seleção. Mover peça desloca a peça inteira.</p>
         <label>Giro do rosto <output id="vector-yaw-value">0°</output><input id="vector-yaw" type="range" min="-90" max="90" step="5" value="0"></label>
       </section>
       <section>
@@ -610,6 +615,12 @@ function validate(list){
    }
    for(const k of ["stroke","fill"]){if(e[k]!==undefined){if(!color(e[k]))throw new TypeError("Cor vetorial inválida.");out[k]=e[k];}}
    if(e.width!==undefined){if(!Number.isFinite(e.width)||e.width<0||e.width>30)throw new TypeError("Espessura inválida.");out.width=e.width;}
+   if(e.offset!==undefined){
+     const o=e.offset;
+     if(!o||![o.x,o.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))
+       throw new TypeError("Posição da linha inválida.");
+     if(o.x||o.y)out.offset={x:o.x,y:o.y};
+   }
    return out;
  });
 }
@@ -618,6 +629,9 @@ function setAttr(tag,key,value){
  const re=new RegExp('\\s'+key+'\\s*=\\s*(["\\\'])[\\s\\S]*?\\1');
  if(re.test(tag))return tag.replace(re,' '+key+'="'+value+'"');
  return tag.replace(/\s*\/?>$/,m=>' '+key+'="'+value+'"'+m);
+}
+function pathTransform(base,x,y){
+ return [base,x||y?`translate(${x} ${y})`:""].filter(Boolean).join(" ");
 }
 function apply(layer,s,markup){
  const edits=(s.vectorEdits||[]).filter(e=>e.layer===layer&&e.scope===scope(layer,s));
@@ -631,11 +645,12 @@ function apply(layer,s,markup){
    if(e.stroke!==undefined)tag=setAttr(tag,"stroke",e.stroke);
    if(e.fill!==undefined)tag=setAttr(tag,"fill",e.fill);
    if(e.width!==undefined)tag=setAttr(tag,"stroke-width",e.width);
+   if(e.offset)tag=setAttr(tag,"transform",pathTransform(attr(tag,"transform"),e.offset.x,e.offset.y));
    return tag;
  });
- return out+edits.filter(e=>e.added!==undefined).map(e=>`<path data-vector-added="${e.added}" d="${e.d}" fill="${e.fill||"none"}" stroke="${e.stroke||"#242128"}" stroke-width="${e.width??2}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+ return out+edits.filter(e=>e.added!==undefined).map(e=>`<path data-vector-added="${e.added}" d="${e.d}" fill="${e.fill||"none"}" stroke="${e.stroke||"#242128"}" stroke-width="${e.width??2}" stroke-linecap="round" stroke-linejoin="round"${e.offset?` transform="${pathTransform(null,e.offset.x,e.offset.y)}"`:""}/>`).join("");
 }
-Object.assign(C,{vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply,vectorOffset:offset,vectorOffsetScope:offsetScope,validateVectorOffsets:validateOffsets,translateVectorPart:translatePart});
+Object.assign(C,{vectorPathTransform:pathTransform,vectorParts:parts,vectorScope:scope,vectorHash:hash,validateVectorEdits:validate,applyVectorEdits:apply,vectorOffset:offset,vectorOffsetScope:offsetScope,validateVectorOffsets:validateOffsets,translateVectorPart:translatePart});
 })(globalThis.SVGCharacter);
 
 </script>
@@ -803,6 +818,7 @@ C.bindVectorEditor=(engine,$,update)=>{
  const clone=v=>JSON.parse(JSON.stringify(v));
  const layerLabels={"hair-back":"Cabelo atrás","hair-front":"Cabelo à frente","hair-back-detail":"Detalhes do cabelo","hair-front-detail":"Detalhes do cabelo","face":"Contorno","face-detail":"Detalhes do rosto","eyes":"Olhos","eye-white":"Parte branca","eye-detail":"Detalhes dos olhos","eyebrows":"Sobrancelhas","brow-detail":"Detalhes das sobrancelhas","nose":"Nariz","nose-detail":"Detalhes do nariz","mouth":"Boca","mouth-detail":"Detalhes da boca","ears":"Orelhas","ear-detail":"Detalhes das orelhas","turned-ear":"Orelha lateral","neck":"Contorno do corpo","neck-detail":"Detalhes do pescoço","turned-neck":"Pescoço lateral","clothing":"Roupa","expression-effects":"Expressão"};
  let part="face",mode="select",selection="",entries=[],scene=null,overlay=null,base=null;
+ const selectedKeys=new Set();
  let reference=null,refSize=null,nodes=[],drag=null,activeAnchor=null,hover=null,undo=[],redo=[],open=false;
  let view={zoom:1,dx:0,dy:0};
  const hint=t=>{el("hint").textContent=t;};
@@ -836,10 +852,12 @@ C.bindVectorEditor=(engine,$,update)=>{
    const empty=document.createElement("option");empty.value="";empty.textContent="Escolha uma linha";pathSelect.appendChild(empty);
    for(const e of entries){
      const option=document.createElement("option");option.value=e.key;
-     option.textContent=(e.added?"Nova linha":(layerLabels[e.layer]||e.layer)+" · linha "+(e.index+1));pathSelect.appendChild(option);
+     option.dataset.label=(e.added?"Nova linha":(layerLabels[e.layer]||e.layer)+" · linha "+(e.index+1));pathSelect.appendChild(option);
    }
-   if(!entries.some(e=>e.key===selection))selection="";
-   pathSelect.value=selection;
+   const available=new Set(entries.map(e=>e.key));
+   for(const key of selectedKeys)if(!available.has(key))selectedKeys.delete(key);
+   if(!selectedKeys.has(selection))selection=Array.from(selectedKeys).at(-1)||"";
+   reflectSelection();
  }
  function matrix(from,to){
    const a=from.getScreenCTM(),b=to.getScreenCTM();
@@ -849,12 +867,61 @@ C.bindVectorEditor=(engine,$,update)=>{
  const screenTo=(p,target)=>transform(p,target.getScreenCTM().inverse());
  const eventPoint=e=>({x:e.clientX,y:e.clientY});
  const rootPoint=e=>screenTo(eventPoint(e),scene);
- const selected=()=>entries.find(e=>e.key===selection);
+ const selected=()=>selectedKeys.size===1?entries.find(e=>e.key===selection):null;
+ function reflectSelection(){
+   const add=el("add-lines").checked;
+   pathSelect.options[0].textContent=add?"Adicionar ou remover uma linha":"Escolha uma linha";
+   for(const option of Array.from(pathSelect.options).slice(1))
+     option.textContent=(selectedKeys.has(option.value)?"✓ ":"")+option.dataset.label;
+   pathSelect.value=add?"":selection;
+   const count=selectedKeys.size;
+   el("selection-count").textContent=count===1?"1 linha selecionada":count+" linhas selecionadas";
+ }
+ function setSelection(key="",toggle=false){
+   if(!toggle)selectedKeys.clear();
+   if(key){
+     if(toggle&&selectedKeys.has(key))selectedKeys.delete(key);
+     else selectedKeys.add(key);
+   }
+   selection=selectedKeys.has(key)?key:(Array.from(selectedKeys).at(-1)||"");
+   activeAnchor=null;
+ }
+ function pathDragItems(){
+   return entries.filter(e=>selectedKeys.has(e.key)).map(entry=>{
+     const old=keyEdit(entry),path=entry.path,offset=old?.offset||{x:0,y:0};
+     // The screen CTM includes the existing offset. Only its inverse's linear
+     // part affects a delta; this also accounts for zoom and nested scale/flip.
+     return {entry,old,offset,inverse:path.getScreenCTM().inverse(),base:path.getAttribute("transform")};
+   });
+ }
+ function pathMotion(d,e,preview=false){
+   const dx=e.clientX-d.screen.x,dy=e.clientY-d.screen.y;
+   const moved=Math.hypot(dx,dy)>=3,round=n=>Math.round(n*10000)/10000;
+   const positions=d.items.map(item=>{
+     const {inverse:m,offset}=item;
+     return moved?{x:round(offset.x+m.a*dx+m.c*dy),y:round(offset.y+m.b*dx+m.d*dy)}:offset;
+   });
+   if(preview){
+     d.items.forEach(({entry,base,offset},i)=>{
+       const {x,y}=positions[i],t=C.vectorPathTransform(base,round(x-offset.x),round(y-offset.y));
+       if(t)entry.path.setAttribute("transform",t);else entry.path.removeAttribute("transform");
+     });
+     drawOverlay();
+   }else if(moved&&positions.some((o,i)=>o.x!==d.items[i].offset.x||o.y!==d.items[i].offset.y)){
+     const replacements=new Map(),added=[];
+     d.items.forEach(({entry,old},i)=>{
+       const edit=makeEdit(entry,entry.path.getAttribute("d"),{offset:positions[i]});
+       if(old)replacements.set(old,edit);else added.push(edit);
+     });
+     return commit([...state().vectorEdits.map(e=>replacements.get(e)||e),...added]);
+   }
+   return false;
+ }
  function cancelDrag(){
    if(!drag)return;
    const d=drag;drag=null;delete stage.dataset.dragging;
    if(stage.hasPointerCapture(d.pointerId))stage.releasePointerCapture(d.pointerId);
-   if(d.type==="part"||d.type==="point")render();
+   if(d.type==="part"||d.type==="point"||d.type==="paths")render();
  }
  function selectedBounds(){
    if(el("hide-character").checked)return null;
@@ -901,7 +968,7 @@ C.bindVectorEditor=(engine,$,update)=>{
    cancelDrag();mode=next;stage.dataset.mode=mode;
    if(next!=="draw"){nodes=[];hover=null;}
    for(const name of ["select","move","draw","insert","pan"])el(name).setAttribute("aria-pressed",String(name===next));
-   hint(next==="pan"?"Arraste a tela para mover a área visível.":next==="draw"?"Clique para criar pontos. Arraste ao criar um ponto para formar uma curva. Enter ou Concluir linha termina.":next==="insert"?"Clique perto da linha selecionada para inserir um ponto.":next==="move"?"Arraste a moldura para mover a peça inteira. Setas movem aos poucos.":"Clique numa linha da peça atual para editar pontos. Use a lista para trocar de peça.");
+   hint(next==="pan"?"Arraste a tela para mover a área visível.":next==="draw"?"Clique para criar pontos. Arraste ao criar um ponto para formar uma curva. Enter ou Concluir linha termina.":next==="insert"?"Clique perto da linha selecionada para inserir um ponto.":next==="move"?"Arraste a moldura para mover a peça inteira. Setas movem aos poucos.":"Selecione linhas com Shift + clique ou pela lista. Arraste uma linha marcada para mover a seleção.");
    buttons();drawOverlay();if(next==="draw"||next==="insert"||next==="pan"||next==="move")stage.focus();
  }
  function buttons(){
@@ -974,11 +1041,20 @@ C.bindVectorEditor=(engine,$,update)=>{
        stroke:"#345baf","stroke-width":stroke*1.4,"stroke-dasharray":r+" "+r*.65,rx:r*.6,"pointer-events":"all"});
      return;
    }
+   if(mode!=="draw"){
+     for(const entry of entries){
+       if(!selectedKeys.has(entry.key))continue;
+       const m=matrix(entry.path,scene);
+       append("path",{d:entry.path.getAttribute("d"),fill:"none",stroke:"#5075ce",
+         "stroke-width":"3","stroke-dasharray":"5 3","vector-effect":"non-scaling-stroke",
+         transform:"matrix("+[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")+")","data-selected-line":entry.key,
+         "pointer-events":mode==="select"?"stroke":"none"});
+     }
+   }
    const entry=selected();
-   if(mode!=="draw"&&entry){
+   if(mode!=="draw"&&entry&&drag?.type!=="paths"){
      let cmds;try{cmds=G.parse(entry.path.getAttribute("d"));}catch(_){return;}
      const m=matrix(entry.path,scene),map=p=>transform(p,m);
-     const outline=append("path",{d:G.serialize(cmds),fill:"none",stroke:"#5075ce","stroke-width":stroke*1.3,"stroke-dasharray":r+" "+r*.7,transform:"matrix("+[m.a,m.b,m.c,m.d,m.e,m.f].join(" ")+")"});
      for(const seg of G.segments(cmds)){
        if(seg.type==="C"){line(map(seg.start),map(seg.points[0]));line(map(seg.end),map(seg.points[1]));}
        if(seg.type==="Q"){line(map(seg.start),map(seg.points[0]));line(map(seg.end),map(seg.points[0]));}
@@ -999,23 +1075,24 @@ C.bindVectorEditor=(engine,$,update)=>{
    }
  }
  const snapshot=()=>clone({vectorEdits:state().vectorEdits,vectorOffsets:state().vectorOffsets});
- function remember(){
-   undo.push(snapshot());if(undo.length>100)undo.shift();redo=[];
- }
  function commit(edits,history=true){
-   if(history)remember();
-   try{update(Array.isArray(edits)?{vectorEdits:edits}:edits);}catch(e){if(history)undo.pop();hint(e.message);return false;}
+   const before=history?snapshot():null;
+   try{update(Array.isArray(edits)?{vectorEdits:edits}:edits);}catch(e){hint(e.message);return false;}
+   if(history){undo.push(before);if(undo.length>100)undo.shift();redo=[];}
    const saved=C.writeVectorDraft(state());render();
    if(!saved)hint("Alterações aplicadas. Salve o projeto JSON para guardá-las.");
    return true;
  }
- function replaceEdit(entry,d,style={}){
-   const s=state(),old=keyEdit(entry),scope=C.vectorScope(entry.layer,s);
-   const item=entry.added?{...old,d,...style}:{...(old||{}),layer:entry.layer,scope,index:entry.index,original:entry.original,d,...style};
-   const edits=s.vectorEdits.filter(e=>e!==old);edits.push(item);return edits;
+ function makeEdit(entry,d,style={}){
+   const old=keyEdit(entry),scope=C.vectorScope(entry.layer,state());
+   return entry.added?{...old,d,...style}:{...old,layer:entry.layer,scope,index:entry.index,original:entry.original,d,...style};
  }
- function selectEntry(key){
-   selection=key;pathSelect.value=key;activeAnchor=null;
+ function replaceEdit(entry,d,style={}){
+   const edits=state().vectorEdits,old=keyEdit(entry),next=makeEdit(entry,d,style);
+   return old?edits.map(e=>e===old?next:e):[...edits,next];
+ }
+ function selectEntry(key,toggle=false){
+   setSelection(key,toggle);reflectSelection();
    const e=selected();if(e){
      const style=getComputedStyle(e.path);
      const toHex=v=>{const m=v.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?"#"+m.slice(1,4).map(n=>Number(n).toString(16).padStart(2,"0")).join(""):null;};
@@ -1035,7 +1112,7 @@ C.bindVectorEditor=(engine,$,update)=>{
    const d=G.fromNodes(localNodes,closed),id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
    const item={layer,scope:C.vectorScope(layer,state()),added:id,part,d,stroke:el("stroke").value,
      fill:closed&&el("fill-enabled").checked?el("fill").value:"none",width:Math.max(0,Math.min(30,Number(el("width").value)||0))};
-   selection="a:"+id;nodes=[];setMode("select");commit([...state().vectorEdits,item]);selectEntry(selection);hint("Linha criada.");
+   setSelection("a:"+id);nodes=[];setMode("select");commit([...state().vectorEdits,item]);selectEntry("a:"+id);hint("Linha criada.");
  }
  function openEditor(){
    open=true;main.hidden=true;panel.hidden=false;render();setMode("select");stage.focus();
@@ -1050,10 +1127,11 @@ C.bindVectorEditor=(engine,$,update)=>{
  }
  partSelect.value=part;
  partSelect.addEventListener("change",()=>{
-   cancelDrag();part=partSelect.value;selection="";activeAnchor=null;
+   cancelDrag();part=partSelect.value;setSelection();
    setMode(mode==="move"?"move":"select");render();
  });
- pathSelect.addEventListener("change",()=>selectEntry(pathSelect.value));
+ pathSelect.addEventListener("change",()=>selectEntry(pathSelect.value,el("add-lines").checked));
+ el("add-lines").addEventListener("change",reflectSelection);
  el("select").addEventListener("click",()=>setMode("select"));
  el("move").addEventListener("click",()=>setMode("move"));
  el("pan").addEventListener("click",()=>setMode("pan"));
@@ -1063,7 +1141,7 @@ C.bindVectorEditor=(engine,$,update)=>{
  el("insert").addEventListener("click",()=>setMode("insert"));
  el("finish").addEventListener("click",()=>finish());
  el("cancel").addEventListener("click",()=>setMode("select"));
- el("yaw").addEventListener("input",()=>{cancelDrag();selection="";activeAnchor=null;update({headYaw:Number(el("yaw").value)});render();});
+ el("yaw").addEventListener("input",()=>{cancelDrag();setSelection();update({headYaw:Number(el("yaw").value)});render();});
  for(const id of ["ref-opacity","ref-scale","ref-x","ref-y","ref-mirror","hide-character","focus-part"])
    el(id).addEventListener("input",()=>{cancelDrag();render();});
  el("load-reference-view").addEventListener("click",()=>{
@@ -1072,7 +1150,8 @@ C.bindVectorEditor=(engine,$,update)=>{
    reference=url;refSize={w:400,h:500};
    el("ref-scale").value="100";el("ref-x").value="0";el("ref-y").value="0";
    el("ref-opacity").value="75";el("ref-mirror").checked=state().headYaw>0;
-   el("hide-character").checked=false;selection="";activeAnchor=null;
+   el("hide-character").checked=false;setSelection();
+   cancelDrag();
    const angle=view==="user"?90:Number(view);
    update({headYaw:(state().headYaw>0?1:-1)*angle});render();
    hint(view==="user"?"Seu SVG lateral carregado.":"Vista de "+view+"° carregada. Oculte o personagem para traçar sobre a folha.");
@@ -1089,15 +1168,15 @@ C.bindVectorEditor=(engine,$,update)=>{
  });
  el("clear-reference").addEventListener("click",()=>{reference=null;refSize=null;el("reference-view").value="";render();});
  el("undo").addEventListener("click",()=>{
-   if(!undo.length)return;redo.push(snapshot());selection="";activeAnchor=null;setMode("select");commit(undo.pop(),false);
+   if(!undo.length)return;redo.push(snapshot());setSelection();setMode("select");commit(undo.pop(),false);
  });
  el("redo").addEventListener("click",()=>{
-   if(!redo.length)return;undo.push(snapshot());selection="";activeAnchor=null;setMode("select");commit(redo.pop(),false);
+   if(!redo.length)return;undo.push(snapshot());setSelection();setMode("select");commit(redo.pop(),false);
  });
  el("delete-path").addEventListener("click",()=>{
    const e=selected();if(!e)return;
    const old=keyEdit(e),edits=e.added?state().vectorEdits.filter(v=>v!==old):replaceEdit(e,"M0 0",{stroke:"none",fill:"none"});
-   selection="";activeAnchor=null;commit(edits);hint("Linha excluída. Use Desfazer para recuperá-la.");
+   setSelection();commit(edits);hint("Linha excluída. Use Desfazer para recuperá-la.");
  });
  el("delete-point").addEventListener("click",()=>{
    const e=selected();if(!e||activeAnchor===null)return;
@@ -1143,24 +1222,38 @@ C.bindVectorEditor=(engine,$,update)=>{
      else hint("Clique mais perto da linha selecionada.");
      return;
    }
-   if(handle&&entry){
+   if(handle&&entry&&!e.shiftKey){
      const [ci,pi]=handle.getAttribute("data-handle").split(":").map(Number),cmds=G.parse(entry.path.getAttribute("d"));
      activeAnchor=pi===cmds[ci].points.length-1?ci:null;
      beginDrag(e,{type:"point",entry,cmds,ci,pi});buttons();drawOverlay();return;
    }
+   const outlineKey=e.target.closest?.("[data-selected-line]")?.getAttribute("data-selected-line");
    const path=e.target.closest?.("path"),g=path?.closest("[data-component]");
-   if(path&&g){
-     const layer=g.getAttribute("data-component"),added=path.getAttribute("data-vector-added"),index=allPaths(g).indexOf(path);
-     if(el("lock-part").checked&&!parts[part].layers.includes(layer))return;
+   if(outlineKey||g){
+     const layer=g?.getAttribute("data-component");
+     if(g&&el("lock-part").checked&&!parts[part].layers.includes(layer))return;
+     const added=path.getAttribute("data-vector-added"),key=outlineKey||keyOf(layer,allPaths(g).indexOf(path),added);
      let nextPart=part;
-     if(!parts[part].layers.includes(layer))nextPart=Object.keys(parts).find(k=>parts[k].layers.includes(layer))||part;
-     if(nextPart!==part){part=nextPart;partSelect.value=part;selection=keyOf(layer,index,added);if(el("focus-part").checked){render();}else listPaths();}
-     selectEntry(keyOf(layer,index,added));
-   }else if(!el("lock-part").checked)selectEntry("");
+     if(g&&!parts[part].layers.includes(layer))nextPart=Object.keys(parts).find(k=>parts[k].layers.includes(layer))||part;
+     if(nextPart!==part){
+       if(e.shiftKey)return;
+       part=nextPart;partSelect.value=part;setSelection();
+       if(el("focus-part").checked)render();else listPaths();
+     }
+     if(e.shiftKey){selectEntry(key,true);return;}
+     if(mode==="select"&&selectedKeys.has(key)){
+       const items=pathDragItems();
+       if(!items.length)return;
+       e.preventDefault();stage.focus();beginDrag(e,{type:"paths",items,screen:eventPoint(e)});
+       stage.dataset.dragging="";return;
+     }
+     if(entries.some(e=>e.key===key))selectEntry(key);
+   }else if(!el("lock-part").checked&&!handle)selectEntry("");
  });
  stage.addEventListener("pointermove",e=>{
    if(!scene||(drag&&drag.pointerId!==e.pointerId))return;
    if(drag?.type==="part"){previewPart(drag,e);return;}
+   if(drag?.type==="paths"){pathMotion(drag,e,true);return;}
    if(drag?.type==="pan"){
      const p=transform(eventPoint(e),drag.inverse);
      view.dx=drag.dx+drag.start.x-p.x;view.dy=drag.dy+drag.start.y-p.y;applyView();return;
@@ -1190,6 +1283,9 @@ C.bindVectorEditor=(engine,$,update)=>{
      if(cancel){render();return;}
      const {x,y}=partDelta(d,e);
      if(!movePart(x,y))render();
+   }
+   if(d.type==="paths"){
+     if(cancel||!pathMotion(d,e))render();
    }
    if(d.type==="point"){
      if(cancel){render();return;}

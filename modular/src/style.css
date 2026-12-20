@@ -189,3 +189,6 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 
 .vector-stage [data-move-frame] { cursor: grab; }
 .vector-stage[data-dragging] [data-move-frame] { cursor: grabbing; }
+
+.vector-stage[data-mode=select] [data-selected-line] { cursor: grab; }
+.vector-stage[data-mode=select][data-dragging] { cursor: grabbing; }
