@@ -10,11 +10,11 @@ Abra [index.html](index.html) no navegador. A versão autossuficiente funciona s
 
 Em **Giro do rosto**, arraste de −90° a +90° ou use os atalhos de frente, três-quartos e perfil. O controle **Inclinação** é separado. Em **Personalização**, combine formato do rosto, olhos e cabelo; a pose é preservada quando você troca uma peça.
 
-## Personagem da ficha
+## Peças da ficha
 
-No painel **Personagem**, escolha **Cabelo simples · ficha**. É a pose de frente vetorizada a partir da ficha, em nove peças. No **Editor de desenho**, selecione uma parte para editar suas curvas; use **Exportar SVG** para baixar tudo junto. A opção **Clássico** recupera o modo com giro, expressões e fala.
+Em **Modelos**, cada seletor tem sua própria opção da ficha: contorno de rosto, olhos, boca, nariz, orelhas, sobrancelhas e pescoço. O **Chanel com franja · ficha** fica entre os penteados, com camadas dianteira e traseira. Combine qualquer peça com os modelos anteriores, sem trocar o personagem inteiro. As curvas remasterizadas usam a mesma área de desenho do estúdio e são editáveis em **Editor de desenho**. Os [nove arquivos SVG](modular/assets/ficha/frontal/) mantêm a mesma origem e podem ser abertos separadamente.
 
-A [cabeça avulsa limpa](modular/assets/ficha/frontal/cabeca-limpa.svg) tem contorno redesenhado em uma curva fechada, sem partes do cabelo, orelhas ou pescoço. Ela usa o mesmo `viewBox="0 0 543 724"` e a mesma origem da pose, para servir de base a outras combinações. A pose montada mantém os traços da imagem remasterizada. Na ficha, a rotação fica desativada até haver outras poses vetorizadas.
+As peças da ficha têm arte própria apenas no ângulo frontal. Ao girar, o estúdio usa modelos laterais equivalentes, sem perder as escolhas dos seletores. A visualização anterior em modo de personagem foi removida; ao importar seu JSON antigo, o estúdio seleciona as peças equivalentes.
 
 ## Editor de desenho
 

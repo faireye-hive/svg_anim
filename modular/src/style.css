@@ -183,8 +183,5 @@ fieldset.control-section legend { padding: 0 7px 0 0; }
 .vector-stage > svg { overflow: hidden; }
 .vector-stage[data-mode=pan] { cursor: grab; }
 
-.sheet-front-hint {display:none;}
-.workspace[data-sheet-front="true"] .sheet-front-hint {display:block;margin:10px 0 0;font-size:.86rem;color:var(--muted);}
-.workspace[data-sheet-front="true"] .head-pose,
-.workspace[data-sheet-front="true"] .controls > .control-section:not(.character-source) {display:none;}
+.ficha-pose-hint {margin:10px 0;font-size:.86rem;color:var(--muted);}
 .character-source .button[aria-pressed="true"] {background:var(--accent-light);color:var(--accent);border-color:var(--accent);}

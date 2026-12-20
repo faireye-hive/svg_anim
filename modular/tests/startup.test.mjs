@@ -90,7 +90,7 @@ for (const match of get("dist/index.html").matchAll(/<script>\n\/\* ([^*]+) \*\/
   vm.runInContext(match[2], ctx, {filename: match[1]});
 }
 const controls=radios.get("hairStyle");
-assert.equal(controls.length,21);
+assert.equal(controls.length,22);
 assert.ok(ids.get("portrait").innerHTML.includes("<svg"));
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"long");
 assert.ok(rows.has("accentColor"));
@@ -100,7 +100,7 @@ newHair.checked=true;
 await newHair.emit("change");
 assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"asymmetricWaves");
 assert.match(ids.get("portrait").innerHTML,/M 278 68/);
-console.log("Inicialização completa, 21 penteados e seleção do novo SVG aprovadas.");
+console.log("Inicialização completa, 22 penteados e seleção do novo SVG aprovadas.");
 
 const yaw=ids.get("head-yaw"),tilt=ids.get("head-tilt");
 yaw.value="45";await yaw.emit("input");
@@ -134,17 +134,26 @@ for(const name of ["himeLayers","tideLob"]){
 }
 console.log("Novas opções da interface e penteados selecionáveis em perfil aprovados.");
 
+await ids.get("head-center").click();
+assert.doesNotMatch(get("dist/index.html"),/id="character-sheet"|id="character-classic"/);
+const before=JSON.parse(ids.get("json-preview").textContent);
+for(const key of ["faceStyle","eyeStyle","noseStyle","mouthStyle","earStyle","browStyle","neckStyle"]){
+  assert.match(customHTML,new RegExp('id="variant-'+key+'"[^>]*>[^<]*(?:<option[^>]*>[^<]*</option>)*<option value="ficha">'));
+  const select=ids.get("variant-"+key);
+  select.value="ficha";await select.emit("change");
+  const state=JSON.parse(ids.get("json-preview").textContent);
+  assert.equal(state[key],"ficha");
+  assert.equal(state.hairStyle,before.hairStyle);
+}
+const fichaHair=controls.find(el=>el.value==="ficha");
+assert.ok(fichaHair);
+fichaHair.checked=true;
+await fichaHair.emit("change");
+assert.equal(JSON.parse(ids.get("json-preview").textContent).hairStyle,"ficha");
 await ids.get("pose-right-profile").click();
-await ids.get("character-sheet").click();
-let chosen=JSON.parse(ids.get("json-preview").textContent);
-assert.equal(chosen.characterPreset,"ficha-frente");
-assert.equal(chosen.headYaw,0);
-assert.equal(chosen.headTilt,0);
-assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"true");
-assert.equal(ids.get("character-sheet").attributes["aria-pressed"],"true");
-assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 543 724"/);
-await ids.get("character-classic").click();
-assert.equal(JSON.parse(ids.get("json-preview").textContent).characterPreset,"classico");
-assert.equal(ids.get("studio-workspace").attributes["data-sheet-front"],"false");
-assert.match(ids.get("portrait").innerHTML,/viewBox="0 0 400 500"/);
-console.log("Personagem da ficha selecionável; pose frontal travada e modo clássico preservado.");
+assert.equal(JSON.parse(ids.get("json-preview").textContent).headYaw,90);
+assert.equal(ids.get("ficha-pose-hint").hidden,false);
+await ids.get("pose-front").click();
+assert.equal(ids.get("ficha-pose-hint").hidden,true);
+assert.equal(JSON.parse(ids.get("json-preview").textContent).eyeStyle,"ficha");
+console.log("Peças da ficha selecionáveis nos controles existentes e preservadas durante o giro.");
